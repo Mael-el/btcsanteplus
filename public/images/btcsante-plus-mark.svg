@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">BTCsanté+</title>
+  <rect x="2" y="2" width="60" height="60" rx="19" fill="#ecf8f3" />
+  <path d="M25 11h14v14h14v14H39v14H25V39H11V25h14z" fill="#13865f" />
+  <circle cx="49" cy="15" r="7" fill="#1689e8" stroke="#fff" stroke-width="2" />
+</svg>

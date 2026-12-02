@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "subscription_payment_pending_user_idx" ON "subscription_payments" USING btree ("user_id") WHERE "subscription_payments"."status" = 'en attente';

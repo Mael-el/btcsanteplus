@@ -1,0 +1,7 @@
+node_modules/
+.next/
+.cache/
+.vercel/
+*.tsbuildinfo
+.env*
+!.env.example
