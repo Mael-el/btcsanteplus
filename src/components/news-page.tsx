@@ -240,7 +240,7 @@ export function NewsPageClient() {
       </main>
 
       <footer className="public-footer">
-        <span>© {new Date().getFullYear()} BTCsanté+ Bénin · Plateforme nationale de santé numérique</span>
+        <span>© {new Date().getFullYear()} BTCsanté+ Bénin · Plateforme de coordination des soins</span>
         <Link href="/confidentialite">Confidentialité & droits des patients</Link>
         <Link href="/contact">Nous contacter</Link>
         <a href="tel:112">Urgence médicale : 112</a>

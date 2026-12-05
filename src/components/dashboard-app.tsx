@@ -117,7 +117,6 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
 
   useEffect(() => {
     localStorage.removeItem("sante_offline_snapshot");
-    if (localStorage.getItem("sante_offline_enabled") === "true" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
     if (localStorage.getItem("sante_large_text") === "true") document.documentElement.classList.add("large-text");
     // eslint-disable-next-line react-hooks/set-state-in-effect
     refresh();

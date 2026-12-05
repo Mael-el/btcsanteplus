@@ -54,6 +54,7 @@ import {
   WifiOff,
 } from "lucide-react";
 import { PrivacyCenter } from "@/components/privacy-center";
+import { InstallAppButton } from "@/components/pwa";
 import {
   Avatar,
   DateTile,
@@ -708,7 +709,7 @@ function PatientProfile({ data, act, toast }: ScreenProps) {
             </div>
             <div className="form-info">
               <ShieldCheck size={16} />
-              <span>Vos données sont strictement protégées conformément à la loi 2017-20 et accessibles uniquement aux professionnels avec votre consentement.</span>
+              <span>Des mesures de protection et des autorisations de soins sont prévues. La conformité juridique reste à vérifier.</span>
             </div>
             <button className="btn btn-primary" disabled={saving}>
               {saving ? "Enregistrement en cours..." : "Enregistrer les modifications"}
@@ -1153,7 +1154,7 @@ function PatientResults({ data, go }: ScreenProps) {
       date: d.createdAt,
       doctor: data.doctors.find((doc) => doc.id === d.doctorId)?.name || "Laboratoire / Praticien",
       isFile: true,
-      description: "Document certifié transmis par le soignant.",
+      description: "Document transmis par le soignant.",
     }));
     const fromRecords = data.records
       .filter((r) => r.category === "analyse" || r.category === "imagerie")
@@ -1936,12 +1937,10 @@ function PatientSettings({ data, toast, go }: ScreenProps) {
   const [pwSuccess, setPwSuccess] = useState("");
 
   const [largeText, setLargeText] = useState(false);
-  const [offline, setOffline] = useState(false);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       setLargeText(localStorage.getItem("sante_large_text") === "true");
-      setOffline(localStorage.getItem("sante_offline_enabled") === "true");
     });
     return () => cancelAnimationFrame(frame);
   }, []);
@@ -2005,17 +2004,6 @@ function PatientSettings({ data, toast, go }: ScreenProps) {
     localStorage.setItem("sante_large_text", String(next));
     document.documentElement.classList.toggle("large-text", next);
     toast(next ? "Grande police activée." : "Taille de police standard activée.");
-  };
-
-  const toggleOffline = () => {
-    const next = !offline;
-    setOffline(next);
-    localStorage.setItem("sante_offline_enabled", String(next));
-    if ("serviceWorker" in navigator) {
-      if (next) navigator.serviceWorker.register("/sw.js").catch(() => { });
-      else navigator.serviceWorker.getRegistrations().then((items) => items.forEach((item) => item.unregister()));
-    }
-    toast(next ? "Mode hors ligne activé pour cet appareil." : "Mode hors ligne désactivé.");
   };
 
   const speak = () => {
@@ -2169,19 +2157,14 @@ function PatientSettings({ data, toast, go }: ScreenProps) {
             <div className="setting-option">
               <div className="list-icon mint"><WifiOff size={19} /></div>
               <div>
-                <strong>Mode hors ligne</strong>
-                <span>Conserver uniquement l’interface, sans données médicales</span>
+                <strong>Connexion nécessaire</strong>
+                <span>Une page d’information s’affiche si le réseau est indisponible.</span>
               </div>
-              <button
-                className={`toggle-switch ${offline ? "on" : ""}`}
-                onClick={toggleOffline}
-                aria-label="Activer le mode hors ligne"
-                aria-pressed={offline}
-              ><i /></button>
             </div>
             <p className="setting-note">
-              Seule l’interface publique est disponible sans réseau. Aucune donnée médicale n’est conservée dans le navigateur pour des raisons de confidentialité.
+              Les pages personnelles, documents et données médicales ne sont pas mis en cache pour un accès hors ligne.
             </p>
+            <InstallAppButton />
           </div>
 
           <div className="card card-pad">

@@ -28,6 +28,9 @@ jobs:
       - name: Analyse statique
         run: npm run lint
 
+      - name: Vérification du cache PWA
+        run: npm run test:pwa
+
       - name: Audit des dépendances de production
         run: npm audit --omit=dev --audit-level=high
 
