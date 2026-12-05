@@ -1,0 +1,1 @@
+ALTER TABLE "health_facility_listings" ADD CONSTRAINT "health_facility_coordinate_pair_check" CHECK (("health_facility_listings"."latitude" is null and "health_facility_listings"."longitude" is null) or ("health_facility_listings"."latitude" is not null and "health_facility_listings"."longitude" is not null));

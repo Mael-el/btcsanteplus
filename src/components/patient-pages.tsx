@@ -1,10 +1,10 @@
 "use client";
 
 import { sessionHeaders } from "@/lib/session-client";
+import Link from "next/link";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import { QRCodeSVG } from "qrcode.react";
 import { copyToClipboard } from "@/lib/clipboard";
 import {
@@ -19,6 +19,7 @@ import {
   ChevronRight,
   Clock,
   Clock3,
+  ClipboardList,
   Copy,
   Download,
   Droplets,
@@ -70,26 +71,32 @@ import {
   hour,
   longDate,
   money,
-  relativeDay,
   shortDate,
   type ScreenProps,
 } from "@/components/shared";
 import { IdentitySearch } from "@/components/identity-search";
 import { SearchableSelect } from "@/components/searchable-select";
-import type { Appointment, Hospital as HospitalType, Pharmacy } from "@/lib/types";
+import type { Hospital as HospitalType, Pharmacy } from "@/lib/types";
 import type { SymptomAssessment } from "@/lib/clinical";
+import patientStyles from "./patient-home.module.css";
 import { passwordProblem } from "@/lib/passwords";
 
 const BLOOD_GROUPS = ["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"];
 
 export function PatientPage({ page, ...props }: ScreenProps & { page: string }) {
+  const dossierPages = ["records", "prescriptions", "results", "history"];
+  if (dossierPages.includes(page)) {
+    const tabs = [["records", "Dossier"], ["prescriptions", "Ordonnances"], ["results", "Résultats"], ["history", "Historique"]];
+    return <div>
+      <nav className={patientStyles.dossierNav} aria-label="Rubriques du dossier médical">
+        {tabs.map(([id, label]) => <button type="button" key={id} className={page === id ? patientStyles.dossierActive : ""} aria-current={page === id ? "page" : undefined} onClick={() => props.go(id)}>{label}</button>)}
+      </nav>
+      {page === "records" ? <PatientRecords {...props} /> : page === "prescriptions" ? <PatientPrescriptions {...props} /> : page === "results" ? <PatientResults {...props} /> : <PatientHistory {...props} />}
+    </div>;
+  }
   if (page === "profile") return <PatientProfile {...props} />;
   if (page === "identity") return <IdentitySearch role={props.data.user.role} act={props.act} toast={props.toast} />;
   if (page === "appointments") return <PatientAppointments {...props} />;
-  if (page === "records") return <PatientRecords {...props} />;
-  if (page === "prescriptions") return <PatientPrescriptions {...props} />;
-  if (page === "results") return <PatientResults {...props} />;
-  if (page === "history") return <PatientHistory {...props} />;
   if (page === "payments") return <PatientPayments {...props} />;
   if (page === "donations") return <PatientDonations {...props} />;
   if (page === "locations") return <PatientLocations {...props} />;
@@ -225,7 +232,7 @@ function BookingModal({ open, onClose, data, act, go }: { open: boolean; onClose
         </label>
         <div className="form-grid">
           <label className="field">
-            <span>Médecin disponible *</span>
+            <span>Médecin du réseau *</span>
             <select value={doctorId} onChange={(event) => setDoctorId(event.target.value)} required>
               {availableDoctors.length ? (
                 availableDoctors.map((doctor) => (
@@ -252,6 +259,7 @@ function BookingModal({ open, onClose, data, act, go }: { open: boolean; onClose
             <button type="button" className="text-link" onClick={() => { onClose(); go("locations"); }}>Consulter les établissements et cabinets référencés</button>
           </div>
         )}
+        <p className="form-help">Les horaires du praticien ne sont pas synchronisés en temps réel. En cas de doute, contactez l’établissement.</p>
         <div className="form-grid">
           <label className="field">
             <span>Date souhaitée *</span>
@@ -381,169 +389,58 @@ function PaymentModal({ id, onClose, data }: { id: number | null; onClose: () =>
 /* ------------------------------------------------------------------ */
 
 function PatientOverview(props: ScreenProps) {
-  const { data, go, toast, openEmergency } = props;
+  const { data, go, openEmergency } = props;
   const [booking, setBooking] = useState(false);
   const now = new Date(data.serverTime).getTime();
   const upcoming = [...data.appointments]
     .filter((item) => item.status === "confirmé" && new Date(item.scheduledAt).getTime() > now)
     .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
-  const recent = [...data.records]
-    .sort((a, b) => new Date(b.recordedAt).getTime() - new Date(a.recordedAt).getTime())
-    .slice(0, 3);
-  const doctorOf = (appointment: Appointment) => data.doctors.find((doctor) => doctor.id === appointment.doctorId);
+  const next = upcoming[0];
+  const doctor = next ? data.doctors.find((item) => item.id === next.doctorId) : undefined;
+  const hospital = next ? data.hospitals.find((item) => item.id === next.hospitalId) : undefined;
+  const updates = [
+    ...data.records.map((record) => ({ key: `record-${record.id}`, title: record.title, date: record.recordedAt, kind: "Dossier médical", page: "records" })),
+    ...data.prescriptions.map((item) => ({ key: `prescription-${item.id}`, title: "Ordonnance", date: item.createdAt, kind: "Prescription", page: "prescriptions" })),
+    ...data.documents.map((item) => ({ key: `document-${item.id}`, title: item.title, date: item.createdAt, kind: "Document", page: "results" })),
+  ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 3);
 
-  return (
-    <div className="dashboard-page">
-      <div className="welcome-row">
-        <div>
-          <div className="welcome-kicker">ESPACE PERSONNEL PATIENT <span /></div>
-          <h1>Bonjour, {firstName(data.user.fullName)} </h1>
-          <p>Bienvenue sur votre espace santé. Voici le point sur votre suivi médical.</p>
-        </div>
-        <div className="today-label"><CalendarDays size={17} />{longDate(new Date(data.serverTime))}</div>
+  return <div className={patientStyles.home}>
+    <header className={patientStyles.welcome}>
+      <div><p className={patientStyles.eyebrow}>MON ESPACE SANTÉ</p><h1>Bonjour, {firstName(data.user.fullName)}.</h1><p>Retrouvez ici l’essentiel de votre suivi.</p></div>
+      <span><CalendarDays size={16} /> {longDate(new Date(data.serverTime))}</span>
+    </header>
+    <div className={patientStyles.layout}>
+      <div className={patientStyles.column}>
+        <section className={patientStyles.appointmentCard} aria-labelledby="patient-next-appointment">
+          <div className={patientStyles.cardHead}><div className={patientStyles.icon}><CalendarDays size={20} /></div><span>VOTRE SUIVI</span></div>
+          <h2 id="patient-next-appointment">Prochain rendez-vous</h2>
+          {next ? <div className={patientStyles.appointmentDetails}>
+            <div><strong>{longDate(next.scheduledAt)}</strong><span><Clock3 size={15} /> {hour(next.scheduledAt)}</span></div>
+            <p>{doctor?.name || "Médecin"}{hospital?.shortName ? ` · ${hospital.shortName}` : ""}</p>
+            <StatusBadge status={next.status} />
+          </div> : <p className={patientStyles.empty}>Vous n’avez pas de rendez-vous à venir.</p>}
+          <div className={patientStyles.actions}><button type="button" className={patientStyles.primary} onClick={() => setBooking(true)}><Plus size={16} /> Prendre rendez-vous</button><button type="button" className={patientStyles.lightLink} onClick={() => go("appointments")}>Voir mes rendez-vous <ArrowRight size={16} /></button></div>
+        </section>
+        <section className={patientStyles.card} aria-labelledby="patient-recent">
+          <div className={patientStyles.sectionHead}><div><p className={patientStyles.eyebrow}>MON DOSSIER</p><h2 id="patient-recent">Activité récente</h2><p>Les dernières informations enregistrées dans votre dossier.</p></div><button type="button" onClick={() => go("records")}>Voir le dossier <ArrowRight size={15} /></button></div>
+          {updates.length ? <div className={patientStyles.updates}>{updates.map((item) => <button className={patientStyles.update} type="button" key={item.key} onClick={() => go(item.page)}><span className={patientStyles.updateIcon}><FileHeart size={18} /></span><span><strong>{item.title}</strong><small>{item.kind} · {shortDate(item.date)}</small></span><ChevronRight size={17} /></button>)}</div> : <div className={patientStyles.emptyBox}><FileHeart size={22} /><div><strong>Votre dossier est encore vide</strong><p>Vos informations de santé apparaîtront ici lorsqu’elles seront enregistrées.</p></div></div>}
+        </section>
       </div>
-
-      <div className="patient-hero">
-        <Image className="hero-visual" src="/images/doctor-hero.jpg" alt="Médecin en consultation" width={900} height={700} priority />
-        <div className="hero-content">
-          <div className="hero-eyebrow"><span />VOTRE SANTÉ, NOTRE PRIORITÉ</div>
-          <h2>Votre santé, toujours<br />à portée de main.</h2>
-          <p>Un dossier unique et sécurisé. Prenez rendez-vous, consultez vos ordonnances et suivez vos soins en toute confiance.</p>
-          <div className="hero-actions">
-            <button className="btn btn-dark" onClick={() => setBooking(true)}>
-              Prendre rendez-vous<ArrowRight size={17} />
-            </button>
-            <button className="hero-text-link" onClick={() => go("records")}>
-              Consulter mon dossier <ChevronRight size={16} />
-            </button>
+      <div className={patientStyles.column}>
+        <section className={patientStyles.card} aria-labelledby="patient-shortcuts">
+          <p className={patientStyles.eyebrow}>ACCÈS RAPIDE</p><h2 id="patient-shortcuts">Mon dossier médical</h2><p className={patientStyles.muted}>Retrouvez vos documents et votre suivi au même endroit.</p>
+          <div className={patientStyles.shortcuts}>
+            <button type="button" onClick={() => go("prescriptions")}><span><Pill size={19} /> Ordonnances</span><ChevronRight size={16} /></button>
+            <button type="button" onClick={() => go("results")}><span><Activity size={19} /> Résultats et documents</span><ChevronRight size={16} /></button>
+            <button type="button" onClick={() => go("history")}><span><ClipboardList size={19} /> Historique des soins</span><ChevronRight size={16} /></button>
           </div>
-        </div>
+        </section>
+        <section className={patientStyles.privacyCard}><ShieldCheck size={20} /><div><h2>Vous gardez le contrôle</h2><p>Consultez les autorisations de partage de votre dossier.</p><button type="button" onClick={() => go("privacy")}>Confidentialité et droits <ArrowRight size={15} /></button></div></section>
+        <button type="button" className={patientStyles.emergency} onClick={openEmergency}><HeartPulse size={19} /><span><strong>Besoin d’une aide urgente ?</strong><small>Voir les numéros d’urgence</small></span><ChevronRight size={16} /></button>
       </div>
-
-      <div className="metrics-grid">
-        <MetricCard
-          icon={CalendarDays}
-          label="Prochain rendez-vous"
-          value={upcoming.length ? relativeDay(upcoming[0].scheduledAt) : "Aucun"}
-          sub={upcoming.length ? `${hour(upcoming[0].scheduledAt)} · ${doctorOf(upcoming[0])?.name || "Médecin"}` : "Planifier une consultation"}
-          tone="blue"
-          onClick={() => go("appointments")}
-        />
-        <MetricCard
-          icon={FileHeart}
-          label="Dossier médical"
-          value={String(data.records.length + data.documents.length).padStart(2, "0")}
-          sub="Événements enregistrés"
-          tone="purple"
-          onClick={() => go("records")}
-        />
-        <MetricCard
-          icon={Pill}
-          label="Ordonnances"
-          value={String(data.prescriptions.length).padStart(2, "0")}
-          sub="Voir mes prescriptions"
-          tone="orange"
-          onClick={() => go("prescriptions")}
-        />
-        <MetricCard
-          icon={Droplets}
-          label="Groupe sanguin"
-          value={data.user.bloodGroup || "—"}
-          sub="Mon profil donneur"
-          tone="rose"
-          onClick={() => go("donations")}
-        />
-      </div>
-
-      <div className="dashboard-columns">
-        <div className="dashboard-main-column">
-          <section className="card card-pad">
-            <SectionHeading
-              title="Mes prochains rendez-vous"
-              subtitle="Vos consultations médicales programmées"
-              action="Voir tous les rendez-vous"
-              onAction={() => go("appointments")}
-            />
-            {upcoming.length ? (
-              upcoming.slice(0, 2).map((appointment) => {
-                const doctor = doctorOf(appointment);
-                return (
-                  <div className="appointment-row" key={appointment.id}>
-                    <DateTile value={appointment.scheduledAt} />
-                    <Avatar name={doctor?.name || "Médecin"} size={43} />
-                    <div className="appointment-info">
-                      <strong>{doctor?.name || "Médecin"}</strong>
-                      <span>{doctor?.specialty || appointment.type} · {data.hospitals.find((h) => h.id === appointment.hospitalId)?.shortName}</span>
-                    </div>
-                    <div className="appointment-time"><Clock3 size={16} />{hour(appointment.scheduledAt)}</div>
-                    <StatusBadge status={appointment.status} />
-                  </div>
-                );
-              })
-            ) : (
-              <EmptyState
-                icon={CalendarDays}
-                title="Aucun rendez-vous à venir"
-                description="Trouvez un médecin partenaire et réservez votre créneau en quelques clics."
-                action="Prendre rendez-vous"
-                onAction={() => setBooking(true)}
-              />
-            )}
-          </section>
-
-          <section className="card card-pad">
-            <SectionHeading
-              title="Activité médicale récente"
-              subtitle="Dernières mises à jour de votre dossier de santé"
-              action="Voir tout mon dossier"
-              onAction={() => go("records")}
-            />
-            {recent.length ? (
-              <div className="recent-list">
-                {recent.map((record) => (
-                  <div className="recent-row" key={record.id}>
-                    <div className={`list-icon ${record.category === "vaccin" ? "orange" : record.category === "analyse" ? "purple" : "mint"}`}>
-                      {record.category === "vaccin" ? <Syringe size={18} /> : record.category === "analyse" ? <Activity size={18} /> : <Stethoscope size={18} />}
-                    </div>
-                    <div>
-                      <strong>{record.title}</strong>
-                      <span>{record.description}</span>
-                    </div>
-                    <small>{shortDate(record.recordedAt)}</small>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <EmptyState
-                icon={FileHeart}
-                title="Dossier en attente de consultations"
-                description="Vos comptes-rendus de consultations et résultats d'examens s'afficheront ici."
-              />
-            )}
-          </section>
-        </div>
-
-        <div className="dashboard-side-column">
-          <IdentityCard data={data} toast={toast} />
-          <div className="help-card">
-            <div className="help-icon"><MessageCircle size={22} /></div>
-            <h3>Une question sur votre santé ?</h3>
-            <p>Décrivez vos symptômes à l’assistant pour une première orientation et les consignes adaptées.</p>
-            <button onClick={() => go("assistant")}>
-              Consulter l’assistant <ArrowRight size={16} />
-            </button>
-          </div>
-          <button className="emergency-inline" onClick={openEmergency}>
-            <span><HeartPulse size={19} /></span>
-            <span><strong>Besoin d’aide urgente ?</strong><small>Numéros d’urgence médicale au Bénin</small></span>
-            <ChevronRight size={18} />
-          </button>
-        </div>
-      </div>
-
-      <BookingModal open={booking} onClose={() => setBooking(false)} data={data} act={props.act} go={props.go} />
     </div>
-  );
+    <BookingModal open={booking} onClose={() => setBooking(false)} data={data} act={props.act} go={go} />
+  </div>;
 }
 
 /* ------------------------------------------------------------------ */
@@ -760,17 +657,6 @@ function PatientAppointments(props: ScreenProps) {
         }
       />
 
-      <div className="appointments-top-banner">
-        <div className="appointments-top-icon"><CalendarDays size={27} /></div>
-        <div>
-          <strong>Un suivi médical simplifié</strong>
-          <p>Choisissez votre établissement, votre praticien et l’horaire qui vous convient.</p>
-        </div>
-        <button className="btn btn-white" onClick={() => setBooking(true)}>
-          Réserver un créneau <ArrowRight size={16} />
-        </button>
-      </div>
-
       <section className="card card-pad">
         <div className="section-heading">
           <div>
@@ -858,12 +744,11 @@ function PatientAppointments(props: ScreenProps) {
 /* 4. Dossier médical                                                 */
 /* ------------------------------------------------------------------ */
 
-function PatientRecords({ data, toast }: ScreenProps) {
+function PatientRecords({ data }: ScreenProps) {
   const [tab, setTab] = useState("tout");
   const tabs = [
-    ["tout", "Tout le dossier"],
+    ["tout", "Tous les événements"],
     ["consultation", "Consultations"],
-    ["ordonnances", "Ordonnances"],
     ["analyse", "Analyses"],
     ["vaccin", "Vaccins"],
     ["documents", "Documents"],
@@ -885,32 +770,8 @@ function PatientRecords({ data, toast }: ScreenProps) {
         }
       />
 
-      <div className="record-summary">
-        <div>
-          <div className="record-summary-icon"><FileHeart size={25} /></div>
-          <h2>Votre parcours de santé, en un seul dossier.</h2>
-          <p>Vos informations vous accompagnent dans tous les établissements du réseau BTCsanté+.</p>
-          <div className="record-summary-chips">
-            <span><ShieldCheck size={15} />Données protégées</span>
-            <span><BadgeCheck size={15} />ID BTCsanté+ : {data.user.npi || "En attente"}</span>
-          </div>
-        </div>
-        <div className="record-summary-blood">
-          <Droplets size={24} />
-          <small>GROUPE SANGUIN</small>
-          <strong>{data.user.bloodGroup || "—"}</strong>
-        </div>
-      </div>
-
-      <div className="record-stats">
-        <div><FileText size={20} /><strong>{data.records.filter((item) => item.category === "consultation").length}</strong><span>Consultations</span></div>
-        <div><Pill size={20} /><strong>{data.prescriptions.length}</strong><span>Ordonnances</span></div>
-        <div><Activity size={20} /><strong>{data.records.filter((item) => item.category === "analyse").length}</strong><span>Analyses</span></div>
-        <div><Syringe size={20} /><strong>{data.records.filter((item) => item.category === "vaccin").length}</strong><span>Vaccinations</span></div>
-      </div>
-
       <section className="card card-pad">
-        <SectionHeading title="Historique médical" subtitle="Consultez vos soins et documents par catégorie" />
+        <SectionHeading title="Événements et documents" subtitle="Consultez vos informations par catégorie" />
         <div className="tabs scroll-tabs">
           {tabs.map(([key, label]) => (
             <button key={key} className={tab === key ? "active" : ""} onClick={() => setTab(key)}>
@@ -919,31 +780,7 @@ function PatientRecords({ data, toast }: ScreenProps) {
           ))}
         </div>
 
-        {tab === "ordonnances" ? (
-          <div className="record-list">
-            {data.prescriptions.length ? (
-              [...data.prescriptions].reverse().map((prescription) => (
-                <div className="record-entry" key={prescription.id}>
-                  <div className="record-entry-icon orange"><Pill size={21} /></div>
-                  <div className="record-entry-body">
-                    <div className="record-entry-top">
-                      <span className="type-tag orange">ORDONNANCE</span>
-                      <span>{shortDate(prescription.createdAt)}</span>
-                    </div>
-                    <h3>{prescription.diagnosis}</h3>
-                    <p>{prescription.medications.map((medication) => `${medication.name} ${medication.dosage}`).join(" · ")}</p>
-                    <small>{data.doctors.find((doctor) => doctor.id === prescription.doctorId)?.name || "Médecin"}</small>
-                  </div>
-                  <a className="icon-button" href={`/api/export?type=prescription&id=${prescription.id}`} aria-label="Télécharger l'ordonnance">
-                    <Download size={18} />
-                  </a>
-                </div>
-              ))
-            ) : (
-              <EmptyState title="Aucune ordonnance" />
-            )}
-          </div>
-        ) : tab === "documents" ? (
+        {tab === "documents" ? (
           <div className="record-list">
             {data.documents.length ? (
               data.documents.map((document) => (
@@ -997,9 +834,8 @@ function PatientRecords({ data, toast }: ScreenProps) {
 
       <div className="record-security-note">
         <ShieldCheck size={19} />
-        <span>Votre dossier est strictement confidentiel. Chaque accès par un professionnel de santé est tracé dans le journal d’audit.</span>
+        <span>Gérez les autorisations de partage de votre dossier dans « Confidentialité & droits ».</span>
       </div>
-      <div className="record-qr-inline"><IdentityCard data={data} toast={toast} /></div>
     </div>
   );
 }
@@ -1023,14 +859,12 @@ function PatientPrescriptions({ data, go }: ScreenProps) {
     })
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
-  const totalMeds = data.prescriptions.reduce((sum, p) => sum + p.medications.length, 0);
-
   return (
     <div>
       <PageHeading
         eyebrow="MES TRAITEMENTS"
         title="Mes ordonnances"
-        subtitle="Consultez le détail de vos ordonnances médicales et téléchargez les exemplaires officiels."
+        subtitle="Consultez les ordonnances enregistrées et téléchargez-les en PDF."
         action={
           <div className="search-field">
             <Search size={16} />
@@ -1042,31 +876,6 @@ function PatientPrescriptions({ data, go }: ScreenProps) {
           </div>
         }
       />
-
-      <div className="metrics-grid three">
-        <MetricCard
-          icon={Pill}
-          label="Ordonnances émises"
-          value={String(data.prescriptions.length).padStart(2, "0")}
-          sub="Prescriptions enregistrées"
-          tone="orange"
-        />
-        <MetricCard
-          icon={Activity}
-          label="Médicaments prescrits"
-          value={String(totalMeds).padStart(2, "0")}
-          sub="Traitements cumulés"
-          tone="blue"
-        />
-        <MetricCard
-          icon={FileHeart}
-          label="Dossier médical lié"
-          value={String(data.records.length).padStart(2, "0")}
-          sub="Voir les consultations"
-          tone="purple"
-          onClick={() => go("records")}
-        />
-      </div>
 
       <section className="card card-pad">
         <SectionHeading
@@ -1116,7 +925,7 @@ function PatientPrescriptions({ data, go }: ScreenProps) {
 
                   <div className="prescription-card-foot">
                     <span>Délivrée le {longDate(script.createdAt)}</span>
-                    <span className="muted-small">Document authentifié par signature électronique BTCsanté+</span>
+                    <span className="muted-small">Ordonnance enregistrée sur BTCsanté+</span>
                   </div>
                 </article>
               );
@@ -1332,9 +1141,9 @@ function PatientHistory({ data }: ScreenProps) {
         id: `con-${c.id}`,
         date: c.createdAt,
         category: "consentement",
-        title: c.revokedAt ? "Consentement révoqué" : "Consentement de soins accordé",
+        title: c.revokedAt ? "Consentement révoqué" : c.status === "en attente" ? "Demande d’accès en attente" : c.status === "refusé" ? "Demande d’accès refusée" : c.status === "accordé" ? "Consentement de soins accordé" : "Demande d’accès",
         desc: `Finalité : ${c.purpose}. Source : ${c.source}.`,
-        meta: c.revokedAt ? `Révoqué le ${shortDate(c.revokedAt)}` : `Valable jusqu'au ${shortDate(c.expiresAt)}`,
+        meta: c.revokedAt ? `Révoqué le ${shortDate(c.revokedAt)}` : c.status === "accordé" ? `Échéance : ${shortDate(c.expiresAt)}` : c.status === "en attente" ? `Demande valable jusqu’au ${shortDate(c.expiresAt)}` : undefined,
       });
     });
 
@@ -1699,7 +1508,7 @@ function PatientLocations({ data }: ScreenProps) {
 
   return (
     <div>
-      <PageHeading eyebrow="RÉSEAU DE SANTÉ" title="Trouver un centre" subtitle="Établissements de santé et pharmacies cartographiés au Bénin. Vérifiez les informations avant de vous déplacer." />
+      <PageHeading eyebrow="RÉSEAU DE SANTÉ" title="Trouver un centre" subtitle="Établissements de santé et pharmacies cartographiés au Bénin. Vérifiez les informations avant de vous déplacer." action={<Link href="/annuaire" className="btn btn-outline">Ouvrir l’annuaire public <ArrowRight size={16} /></Link>} />
       <div className="location-toolbar">
         <div className="tabs">
           <button className={tab === "hospitals" ? "active" : ""} onClick={() => { setTab("hospitals"); updateCategory("all"); }}>Établissements & professionnels ({hospitals.length})</button>

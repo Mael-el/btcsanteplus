@@ -14,6 +14,7 @@ const date = (value: Date) => new Intl.DateTimeFormat("fr-FR", { day: "2-digit",
 export async function GET(request: Request) {
   const current = await getSessionUser();
   if (!current) return Response.json({ error: "Connexion requise." }, { status: 401 });
+  if (!["patient", "doctor", "hospital", "admin"].includes(current.role)) return Response.json({ error: "Accès non autorisé pour ce compte." }, { status: 403 });
   if (["doctor", "hospital"].includes(current.role) && !(await hasActiveSubscription(current.id))) return Response.json({ error: "Un abonnement professionnel actif est requis.", code: "SUBSCRIPTION_REQUIRED" }, { status: 402 });
   const url = new URL(request.url);
   const kind = url.searchParams.get("type") || "dossier";

@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
  * AYABA — assistante de la plateforme.
  *
  * Répond exclusivement à partir de la base de connaissances versionnée dans le
- * dépôt : aucune génération libre, donc aucune information inventée sur des
+ * dépôt : aucune génération libre, qui doit être maintenue à jour, notamment sur des
  * sujets sensibles comme le consentement ou la sécurité.
  *
  * Aucune question n'est stockée ni transmise à un tiers. On journalise
@@ -19,6 +19,10 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(request: Request) {
   const user = await getSessionUser();
+  // Les comptes à accès limité ne disposent que des fonctions autorisées pour leur rôle.
+  if (user && !["patient", "doctor", "hospital", "admin"].includes(user.role)) {
+    return Response.json({ error: "Accès non autorisé pour ce compte." }, { status: 403 });
+  }
   const body = await request.json().catch(() => ({}));
   const question = String(body.question || "").trim().slice(0, 500);
 
@@ -38,7 +42,7 @@ export async function POST(request: Request) {
     }
     if (looksPersonal(question)) {
       return Response.json({
-        answer: "Cette question porte sur un dossier personnel : connectez-vous pour que je puisse y répondre, ou créez votre compte si vous n'en avez pas encore. Sans compte, je reste disponible sur le fonctionnement général de la plateforme.",
+        answer: "Je ne consulte pas les dossiers personnels. Connectez-vous à votre espace pour accéder à votre dossier. Je peux vous renseigner sur le fonctionnement général de la plateforme.",
         matched: null,
         related: topicsForPublic().filter((topic) => ["compte-creation", "connexion-probleme", "donnees-securite"].includes(topic.id)),
         suggestions: [],
@@ -53,7 +57,7 @@ export async function POST(request: Request) {
     return Response.json({
       answer: publicBest
         ? publicBest.answer
-        : "Je ne réponds sans compte qu'aux questions sur le fonctionnement de la plateforme. Créez votre compte pour que je puisse vous accompagner sur votre dossier, vos rendez-vous et vos droits.",
+        : "Je réponds aux questions sur le fonctionnement général de la plateforme. Je ne consulte pas les dossiers personnels.",
       matched: publicBest ? { id: publicBest.id, title: publicBest.title } : null,
       related: publicMatches.slice(1).map((topic) => ({ id: topic.id, title: topic.title })),
       suggestions: topicsForPublic().slice(0, 6),

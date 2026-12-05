@@ -56,6 +56,29 @@ END $$;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO sante_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO sante_app;
 
+-- La table push a la RLS activée pour ne pas exposer les abonnements via
+-- l'API Supabase. Ce rôle serveur est autorisé explicitement, même si le rôle
+-- a été créé après la migration.
+DO $$
+BEGIN
+  IF to_regclass('public.push_subscriptions') IS NOT NULL
+     AND NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'push_subscriptions' AND policyname = 'push_server_access') THEN
+    CREATE POLICY push_server_access ON public.push_subscriptions TO sante_app USING (true) WITH CHECK (true);
+  END IF;
+END $$;
+
+-- L'annuaire nominatif est modifié uniquement par un import contrôlé ; le rôle
+-- applicatif ne peut que le lire et ne l'expose pas directement via Supabase.
+DO $$
+BEGIN
+  IF to_regclass('public.directory_professionals') IS NOT NULL THEN
+    REVOKE INSERT, UPDATE, DELETE ON public.directory_professionals FROM sante_app;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'directory_professionals' AND policyname = 'directory_server_read') THEN
+      CREATE POLICY directory_server_read ON public.directory_professionals FOR SELECT TO sante_app USING (true);
+    END IF;
+  END IF;
+END $$;
+
 -- 5. Les tables qui ne doivent JAMAIS être modifiées par l'application.
 --    Le journal d'audit est en ajout seul : une ligne écrite ne peut plus être
 --    réécrite ni effacée par le compte applicatif, y compris en cas de faille
