@@ -14,8 +14,8 @@
  * que le serveur accepte en priorité. Le cookie reste utilisé quand il fonctionne,
  * donc rien ne change hors iframe.
  *
- * Ce stockage n'aggrave pas l'exposition : le cookie est httpOnly, mais ce jeton
- * est aléatoire, haché en base, révocable et expire avec la session. On le garde
+ * Le stockage accessible à JavaScript accroît le risque en cas de XSS par rapport
+ * au cookie HttpOnly. Le jeton est aléatoire, haché en base et révocable. On le garde
  * en mémoire et dans sessionStorage (effacé à la fermeture de l'onglet).
  */
 
@@ -44,6 +44,7 @@ export function setSessionToken(token: string | null) {
   } catch {
     /* sessionStorage indisponible (navigation privée stricte) : le jeton reste en mémoire. */
   }
+  window.dispatchEvent(new Event("sante-session-changed"));
 }
 
 /** En-têtes à joindre à chaque requête API. */

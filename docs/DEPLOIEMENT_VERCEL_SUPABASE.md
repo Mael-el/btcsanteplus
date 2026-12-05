@@ -48,3 +48,10 @@ Ne configurez pas `MIGRATION_DATABASE_URL`, `ADMIN_ACCOUNTS_JSON` ni de mots de 
 6. Ne mettez jamais de données réelles dans une Preview. Vérifiez les sauvegardes, la restauration, le rôle d’exécution, l’envoi de courriels et les journaux avant d’ouvrir le service.
 
 Le script de création des trois comptes ne remplace pas l’authentification multifacteur. **BTCsanté+ n’implémente actuellement pas de 2FA et n’est pas déclaré prêt à traiter des données de santé réelles**. La validation réglementaire, la sécurité indépendante, les procédures d’incident et la restauration doivent être traitées avant un usage clinique.
+
+
+### Notifications et invitations
+
+Les notifications push exigent la migration `0008` et les variables `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` et `VAPID_SUBJECT`. Consultez le README avant génération et configuration des clés. La table d’abonnements est protégée par RLS ; si le serveur utilise un rôle applicatif autre que le propriétaire ou `sante_app`, accorder explicitement les droits de table et séquence et créer une politique RLS pour ce rôle seulement. Vérifier la sauvegarde et tester la migration et ces droits sur une base isolée avant toute opération en production.
+
+L’invitation par e-mail lors de l’approbation nécessite les variables SMTP du tableau ci-dessus ; sans transport fonctionnel, l’administrateur doit transmettre les identifiants par un canal sécurisé. Un fournisseur SMTP gratuit peut imposer des quotas. Ne pas placer de mots de passe SMTP dans Git.

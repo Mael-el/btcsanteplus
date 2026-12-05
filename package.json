@@ -20,7 +20,12 @@
     "db:import:hospitals": "node scripts/import-hospitals-osm.mjs",
     "maintenance:purge": "node scripts/maintenance-purge.mjs",
     "db:provision-roles": "echo 'Exécuter scripts/provision-db-roles.sql avec un superutilisateur'",
-    "test:pwa": "node scripts/test-pwa.mjs"
+    "test:pwa": "node scripts/test-pwa.mjs",
+    "test:push": "node --disable-warning=ExperimentalWarning scripts/test-push.mjs",
+    "test:professional": "node scripts/test-professional-access.mjs",
+    "db:import:directory": "node scripts/import-directory.mjs",
+    "test:directory": "node scripts/test-directory.mjs",
+    "test:secretary": "node scripts/test-secretary.mjs"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^5.3.0",
@@ -38,6 +43,7 @@
     "qrcode.react": "^4.2.0",
     "react": "19.2.6",
     "react-dom": "19.2.6",
+    "web-push": "^4.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -47,6 +53,7 @@
     "@types/pg": "8.18.0",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
+    "@types/web-push": "^3.6.4",
     "drizzle-kit": "0.31.10",
     "eslint": "9.39.4",
     "eslint-config-next": "^16.4.6",

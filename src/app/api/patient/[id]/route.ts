@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const current = await getSessionUser();
   if (!current) return Response.json({ error: "Connexion requise." }, { status: 401 });
+  if (!["patient", "doctor", "hospital", "admin"].includes(current.role)) return Response.json({ error: "Accès non autorisé pour ce compte." }, { status: 403 });
   if (["doctor", "hospital"].includes(current.role) && !(await hasActiveSubscription(current.id))) return Response.json({ error: "Un abonnement professionnel actif est requis.", code: "SUBSCRIPTION_REQUIRED" }, { status: 402 });
   const { id } = await context.params;
   const patientId = Number(id);

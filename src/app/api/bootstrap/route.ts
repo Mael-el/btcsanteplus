@@ -1,8 +1,10 @@
 import { and, asc, desc, eq, gt, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
+import { alias } from "drizzle-orm/pg-core";
 import { accessRequests, appointments, auditLogs, bloodDonations, bloodStocks, careConsents, doctors, healthFacilityListings, hospitalServices, hospitals, medicalDocuments, medicalRecords, notifications, payments, pharmacies, platformSettings, professionalTrials, prescriptions, privacyRequests, purchaseOrders, stockItems, subscriptionPayments, users } from "@/db/schema";
 import { getSessionUser, publicUser } from "@/lib/auth";
 import { getProfessionalSubscription } from "@/lib/subscriptions";
+import { isLimitedProfessional } from "@/lib/professional-roles";
 
 export const dynamic = "force-dynamic";
 export async function GET() {
@@ -10,6 +12,24 @@ export async function GET() {
     const current = await getSessionUser();
     if (!current) return Response.json({ error: "Connexion requise.", code: "AUTH_REQUIRED" }, { status: 401, headers: { "Cache-Control": "no-store" } });
     const role = current.role;
+    if (role === "secretary") {
+      if (!current.hospitalId) return Response.json({ error: "Aucun établissement rattaché à ce compte." }, { status: 403 });
+      const patient = alias(users, "agenda_patient"), doctorUser = alias(users, "agenda_doctor");
+      const [hospital, agenda, ownNotifications] = await Promise.all([
+        db.select({ name: hospitals.name, isActive: hospitals.isActive }).from(hospitals).where(eq(hospitals.id, current.hospitalId)).limit(1),
+        db.select({ id: appointments.id, scheduledAt: appointments.scheduledAt, status: appointments.status, patientName: patient.fullName, npi: patient.npi, doctorName: doctorUser.fullName }).from(appointments).innerJoin(patient, eq(patient.id, appointments.patientId)).innerJoin(doctors, eq(doctors.id, appointments.doctorId)).innerJoin(doctorUser, eq(doctorUser.id, doctors.userId)).where(and(eq(appointments.hospitalId, current.hospitalId), eq(doctors.hospitalId, current.hospitalId), gt(appointments.scheduledAt, new Date(Date.now() - 24 * 60 * 60 * 1000)))).orderBy(asc(appointments.scheduledAt), asc(appointments.id)).limit(200),
+        db.select().from(notifications).where(eq(notifications.userId, current.id)).orderBy(desc(notifications.createdAt)).limit(100),
+      ]);
+      if (!hospital[0]?.isActive) return Response.json({ error: "Établissement rattaché indisponible." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+      return Response.json({ serverTime: new Date().toISOString(), user: publicUser(current), secretaryHospital: hospital[0].name, secretaryAppointments: agenda, notifications: ownNotifications }, { headers: { "Cache-Control": "private, no-store" } });
+    }
+    if (isLimitedProfessional(role)) {
+      // Never execute the general dashboard queries for restricted roles: its
+      // final branches are intended for administrators.
+      const ownNotifications = await db.select().from(notifications).where(eq(notifications.userId, current.id)).orderBy(desc(notifications.createdAt)).limit(100);
+      return Response.json({ serverTime: new Date().toISOString(), user: publicUser(current), notifications: ownNotifications }, { headers: { "Cache-Control": "private, no-store" } });
+    }
+    if (!["patient", "doctor", "hospital", "admin"].includes(role)) return Response.json({ error: "Rôle non autorisé." }, { status: 403 });
     const professionalSubscription = ["doctor", "hospital"].includes(role) ? await getProfessionalSubscription(current.id) : null;
     if (professionalSubscription && !professionalSubscription.active) {
       return Response.json({ error: "Un abonnement professionnel actif est requis.", code: "SUBSCRIPTION_REQUIRED" }, { status: 402, headers: { "Cache-Control": "no-store" } });

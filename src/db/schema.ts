@@ -21,10 +21,10 @@ export const users = pgTable("users", {
 }, (table) => [
   index("user_role_idx").on(table.role),
   index("user_hospital_idx").on(table.hospitalId),
-  check("users_role_check", sql`${table.role} in ('patient', 'doctor', 'hospital', 'admin')`),
+  check("users_role_check", sql`${table.role} in ('patient', 'doctor', 'hospital', 'admin', 'nurse', 'pharmacist', 'midwife', 'secretary')`),
   check("users_email_lowercase_check", sql`${table.email} = lower(${table.email})`),
   check("users_blood_group_check", sql`${table.bloodGroup} is null or ${table.bloodGroup} in ('O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-')`),
-  check("users_professional_hospital_check", sql`${table.role} not in ('doctor', 'hospital') or ${table.hospitalId} is not null`),
+  check("users_professional_hospital_check", sql`${table.role} not in ('doctor', 'hospital', 'secretary') or ${table.hospitalId} is not null`),
 ]);
 
 export const hospitals = pgTable("hospitals", {
@@ -72,6 +72,7 @@ export const appointments = pgTable("appointments", {
 }, (table) => [
   index("appointment_patient_date_idx").on(table.patientId, table.scheduledAt),
   index("appointment_doctor_date_idx").on(table.doctorId, table.scheduledAt),
+  uniqueIndex("appointment_active_doctor_slot_idx").on(table.doctorId, table.scheduledAt).where(sql`${table.status} <> 'annulé'`),
   index("appointment_hospital_idx").on(table.hospitalId),
   check("appointments_status_check", sql`${table.status} in ('confirmé', 'terminé', 'annulé')`),
 ]);
@@ -169,6 +170,19 @@ export const notifications = pgTable("notifications", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (table) => [index("notification_user_date_idx").on(table.userId, table.createdAt)]);
 
+// One browser installation can receive public announcements without an account.
+// The secret hash lets only that installation update or delete its subscription.
+export const pushSubscriptions = pgTable("push_subscriptions", {
+  id: serial("id").primaryKey(),
+  endpoint: text("endpoint").notNull().unique(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  deviceSecretHash: varchar("device_secret_hash", { length: 64 }).notNull(),
+  userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => [index("push_subscription_user_idx").on(table.userId)]);
+
 export const bloodDonations = pgTable("blood_donations", {
   id: serial("id").primaryKey(),
   patientId: integer("patient_id").notNull().references(() => users.id),
@@ -215,7 +229,7 @@ export const accessRequests = pgTable("access_requests", {
   reviewedAt: timestamp("reviewed_at"),
 }, (table) => [
   index("access_request_status_idx").on(table.status),
-  check("access_requests_role_check", sql`${table.role} in ('doctor', 'hospital')`),
+  check("access_requests_role_check", sql`${table.role} in ('doctor', 'hospital', 'nurse', 'pharmacist', 'midwife', 'secretary')`),
   check("access_requests_status_check", sql`${table.status} in ('en attente', 'approuvé', 'refusé')`),
 ]);
 
@@ -250,8 +264,8 @@ export const healthFacilityListings = pgTable("health_facility_listings", {
   address: text("address"),
   phone: varchar("phone", { length: 40 }),
   openingHours: varchar("opening_hours", { length: 180 }),
-  latitude: doublePrecision("latitude").notNull(),
-  longitude: doublePrecision("longitude").notNull(),
+  latitude: doublePrecision("latitude"),
+  longitude: doublePrecision("longitude"),
   sourceName: varchar("source_name", { length: 100 }).notNull(),
   sourceUrl: text("source_url").notNull(),
   sourceLicense: varchar("source_license", { length: 100 }).notNull(),
@@ -264,6 +278,25 @@ export const healthFacilityListings = pgTable("health_facility_listings", {
   index("health_facility_kind_locality_idx").on(table.kind, table.locality),
   check("health_facility_kind_check", sql`${table.kind} in ('facility', 'pharmacy')`),
   check("health_facility_coordinates_check", sql`${table.latitude} between -90 and 90 and ${table.longitude} between -180 and 180`),
+  check("health_facility_coordinate_pair_check", sql`(${table.latitude} is null and ${table.longitude} is null) or (${table.latitude} is not null and ${table.longitude} is not null)`),
+]);
+
+// Public directory entries are separate from login accounts and clinical roles.
+export const directoryProfessionals = pgTable("directory_professionals", {
+  id: serial("id").primaryKey(),
+  sourceId: varchar("source_id", { length: 120 }).notNull().unique(),
+  facilityId: integer("facility_id").notNull().references(() => healthFacilityListings.id),
+  fullName: varchar("full_name", { length: 180 }).notNull(),
+  profession: varchar("profession", { length: 30 }).notNull(),
+  specialty: varchar("specialty", { length: 120 }),
+  publicPhone: varchar("public_phone", { length: 40 }),
+  sourceName: varchar("source_name", { length: 100 }).notNull(),
+  sourceUrl: text("source_url").notNull(),
+  confirmedOn: date("confirmed_on").notNull(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => [
+  index("directory_professional_facility_idx").on(table.facilityId),
+  check("directory_profession_check", sql`${table.profession} in ('doctor', 'nurse', 'pharmacist', 'midwife', 'laboratory')`),
 ]);
 
 export const purchaseOrders = pgTable("purchase_orders", {

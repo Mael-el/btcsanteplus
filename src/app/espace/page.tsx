@@ -26,6 +26,6 @@ export default async function SpacePage() {
    * scripts/security-smoke.mjs).
    */
   const user = await getSessionUser();
-   if (user && ["doctor", "hospital"].includes(user.role) && !(await hasActiveSubscription(user.id))) redirect("/abonnement/paiement");
+   if (user && ["doctor", "hospital"].includes(user.role) && !(await hasActiveSubscription(user.id))) redirect("/espace/abonnement");
    return <DashboardApp initialAuthenticated={Boolean(user)} />;
 }

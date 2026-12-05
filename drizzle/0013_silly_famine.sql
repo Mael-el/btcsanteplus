@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "appointment_active_doctor_slot_idx" ON "appointments" USING btree ("doctor_id","scheduled_at") WHERE "appointments"."status" <> 'annulé';

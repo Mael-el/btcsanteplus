@@ -1,271 +1,86 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Check, CheckCircle2, ClipboardPlus, HeartPulse, LockKeyhole, ShieldCheck, Sparkles, Stethoscope, UsersRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Clock3, HeartPulse, LockKeyhole, Smartphone, Sparkles, Stethoscope, UsersRound } from "lucide-react";
 import { getSessionUser } from "@/lib/auth";
 import styles from "./abonnement.module.css";
-import { RequestAccessButton } from "./request-access-button";
 
 export const metadata: Metadata = {
-    title: "Abonnement — BTCsanté+",
-    description: "Découvrez les abonnements professionnels BTCsanté+ pour médecins et établissements.",
+  title: "Abonnement — BTCsanté+",
+  description: "Des offres simples pour les médecins et établissements de santé.",
 };
 
 const plans = [
-    {
-        name: "Essentiel",
-        amount: "15 000",
-        subtitle: "Pour les médecins et cabinets",
-        features: [
-            "Dossiers patients accessibles avec consentement",
-            "Agenda et organisation des consultations",
-            "Ordonnances et documents sécurisés",
-            "Gestion des accès professionnels",
-            "Support client par e-mail",
-        ],
-        cta: "Choisir l’offre Essentiel",
-        highlighted: false,
-    },
-    {
-        name: "Professionnel",
-        amount: "30 000",
-        subtitle: "Pour les hôpitaux et équipes de soins",
-        features: [
-            "Coordination des équipes et services",
-            "Gestion multi-utilisateurs d’établissement",
-            "Suivi administratif et coordination clinique",
-            "Tableaux de bord d’activité",
-            "Assistance prioritaire et onboarding",
-        ],
-        cta: "Choisir l’offre Pro",
-        highlighted: true,
-    },
-];
+  { id: "essentiel", name: "Essentiel", price: "15 000", audience: "Médecins & cabinets", description: "Pour accompagner votre pratique au quotidien.", icon: Stethoscope, featured: false },
+  { id: "professionnel", name: "Professionnel", price: "30 000", audience: "Établissements & équipes", description: "Pour les établissements qui coordonnent les soins.", icon: UsersRound, featured: true },
+] as const;
 
-const benefits = [
-    {
-        number: "01",
-        title: "Dossiers patients",
-        description: "Consultez les informations partagées par les patients selon leurs consentements.",
-        icon: ClipboardPlus,
-    },
-    {
-        number: "02",
-        title: "Consultations coordonnées",
-        description: "Organisez les consultations et gardez une vue claire sur le suivi des patients.",
-        icon: HeartPulse,
-    },
-    {
-        number: "03",
-        title: "Documents accessibles",
-        description: "Consultez les ordonnances et documents partagés depuis votre espace.",
-        icon: CheckCircle2,
-    },
-    {
-        number: "04",
-        title: "Accès encadrés",
-        description: "Des accès adaptés au rôle de chaque acteur de santé.",
-        icon: LockKeyhole,
-    },
-    {
-        number: "05",
-        title: "Accompagnement",
-        description: "Une assistance incluse, avec un accompagnement prioritaire pour l’offre Pro.",
-        icon: UsersRound,
-    },
+const steps = [
+  { number: "01", title: "Choisissez votre offre", description: "Connectez-vous à votre espace médecin ou établissement pour choisir votre formule." },
+  { number: "02", title: "Faites votre transfert", description: "Payez depuis votre téléphone avec Celtiis, MTN MoMo ou Moov Money." },
+  { number: "03", title: "Envoyez la référence", description: "Renseignez la référence du transfert. L’équipe vérifie votre paiement avant activation." },
 ];
 
 export default async function AbonnementPage() {
-    const user = await getSessionUser();
-    return (
-        <main className={styles.page}>
-            <header className={styles.header}>
-                <div className={styles.headerInner}>
-                    <Link href="/" className={styles.brand} aria-label="BTCsanté+ — Accueil">
-                        <span className={styles.brandMark}>
-                            <Image src="/images/btcsante-plus-mark.svg" alt="" width={42} height={42} priority />
-                        </span>
-                        <span className={styles.brandText}>
-                            <strong>BTCsanté<span>+</span></strong>
-                            <small>Dossier médical partagé</small>
-                        </span>
-                    </Link>
+  const user = await getSessionUser();
+  return <main className={styles.page}>
+    <header className={styles.header}>
+      <div className={styles.headerInner}>
+        <Link href="/" className={styles.brand} aria-label="BTCsanté+ — Accueil">
+          <Image src="/images/btcsante-plus-mark.svg" alt="" width={40} height={40} />
+          <span>BTCsanté<span>+</span><small>LA SANTÉ CONNECTÉE</small></span>
+        </Link>
+        <nav className={styles.nav} aria-label="Navigation principale"><Link href="/">Accueil</Link><a href="#fonctionnement">Comment ça marche</a><Link href="/contact">Contact</Link></nav>
+        <Link href={user ? "/espace" : "/connexion"} className={styles.headerLink}>{user ? "Mon espace" : "Se connecter"} <ArrowRight size={15} /></Link>
+      </div>
+    </header>
 
-                    <nav className={styles.nav} aria-label="Navigation principale">
-                        <Link href="/">Accueil</Link>
-                        <Link href="/contact">Contact</Link>
-                        <Link href="/abonnement" aria-current="page">Abonnement</Link>
-                    </nav>
+    <section className={styles.hero}>
+      <div className={styles.heroInner}>
+        <div className={styles.heroCopy}>
+          <Link href="/" className={styles.backLink}><ArrowLeft size={15} /> Retour à l’accueil</Link>
+          <p className={styles.eyebrow}><span /> LES OFFRES BTCSANTÉ+</p>
+          <h1>Plus de temps pour <span>prendre soin.</span></h1>
+          <p className={styles.heroText}>Des outils pour les professionnels de santé, avec un abonnement simple et un paiement depuis votre téléphone.</p>
+          <div className={styles.heroActions}><a className={styles.primaryButton} href="#offres">Voir les offres <ArrowRight size={17} /></a><a className={styles.textLink} href="#fonctionnement">Comment ça marche ?</a></div>
+          <div className={styles.heroNotes}><span><CheckCircle2 size={16} /> Patients : accès gratuit</span><span><Smartphone size={16} /> Paiement Mobile Money</span></div>
+        </div>
+        <aside className={styles.trialCard} aria-label="Essai professionnel">
+          <div className={styles.cardTop}><span className={styles.trialIcon}><Sparkles size={21} /></span><span className={styles.cardTag}>POUR BIEN COMMENCER</span></div>
+          <div className={styles.trialNumber}>30 <span>jours</span></div>
+          <h2>pour découvrir BTCsanté+</h2>
+          <p>Un essai gratuit pour les médecins et les établissements, après approbation de leur demande.</p>
+          <div className={styles.trialBottom}><Check size={16} /> Choisissez ensuite depuis votre espace</div>
+        </aside>
+      </div>
+    </section>
 
-                    <div className={styles.headerActions}>
-                        <Link href="/connexion" className={styles.loginLink}>Se connecter</Link>
-                        <Link href="/inscription" className={styles.headerCta}>
-                            Ouvrir mon dossier <ArrowRight size={16} aria-hidden="true" />
-                        </Link>
-                    </div>
-                </div>
-            </header>
+    <section className={styles.plansSection} id="offres">
+      <div className={styles.sectionHeader}><div><p className={styles.sectionEyebrow}>DES OFFRES QUI VOUS RESSEMBLENT</p><h2>Choisissez votre formule.</h2><p>Un tarif clair pour 30 jours. Les patients n’ont pas besoin d’abonnement.</p></div><span className={styles.sectionBadge}><Clock3 size={15} /> 30 jours par période</span></div>
+      <div className={styles.planGrid}>
+        {plans.map((plan) => <article className={`${styles.planCard} ${plan.featured ? styles.featured : ""}`} key={plan.id}>
+          <div className={styles.planTop}><span className={styles.planIcon}><plan.icon size={21} /></span><span className={styles.audience}>{plan.audience}</span></div>
+          <h3>{plan.name}</h3><p className={styles.planDescription}>{plan.description}</p>
+          <p className={styles.price}><strong>{plan.price}</strong><span>FCFA <small>/ 30 jours</small></span></p>
+          <div className={styles.planDivider} />
+          <ul className={styles.planList}><li><Check size={16} /> Accès selon votre rôle et les autorisations de soins</li><li><Check size={16} /> Paiement depuis votre téléphone</li><li><Check size={16} /> Vérification par notre équipe</li></ul>
+        </article>)}
+      </div>
+      <p className={styles.planNote}>La souscription se fait dans votre espace connecté, rubrique « Mon abonnement ». Les fonctionnalités accessibles dépendent du rôle du compte et, pour les dossiers, du consentement du patient.</p>
+    </section>
 
-            <section className={styles.hero} aria-labelledby="subscription-title">
-                <div className={styles.heroGlow} aria-hidden="true" />
-                <div className={styles.heroInner}>
-                    <div className={styles.heroCopy}>
-                        <span className={styles.eyebrow}>
-                            <Sparkles size={15} aria-hidden="true" />
-                            Des soins mieux coordonnés
-                        </span>
-                        <h1 id="subscription-title">
-                            Des outils professionnels <span>pour mieux soigner.</span>
-                        </h1>
-                        <p>
-                            Des abonnements conçus pour les médecins et les établissements de santé.
-                            Les patients conservent gratuitement leur accès aux services de santé.
-                        </p>
-                        <div className={styles.heroActions}>
-                            <Link href="#offres" className={styles.primaryButton}>
-                                Découvrir les offres <ArrowRight size={17} aria-hidden="true" />
-                            </Link>
-                            <Link href="/contact" className={styles.secondaryButton}>Parler à notre équipe</Link>
-                        </div>
-                        <div className={styles.heroTrust}>
-                            <span><ShieldCheck size={16} aria-hidden="true" /> Données protégées</span>
-                            <span><CheckCircle2 size={16} aria-hidden="true" /> Paiement mobile manuel</span>
-                        </div>
-                    </div>
+    <section className={styles.howSection} id="fonctionnement">
+      <div className={styles.howInner}><div className={styles.howIntro}><p className={styles.sectionEyebrow}>SIMPLE COMME BONJOUR</p><h2>Trois étapes,<br />et c’est parti.</h2><p>Pas de carte bancaire à saisir. Vous effectuez votre transfert, puis notre équipe le vérifie.</p></div>
+        <div className={styles.steps}>{steps.map((step) => <article key={step.number}><span>{step.number}</span><div><h3>{step.title}</h3><p>{step.description}</p></div></article>)}</div>
+      </div>
+    </section>
 
-                    <aside className={styles.heroCard} aria-label="À propos de BTCsanté+">
-                        <div className={styles.heroCardIcon}><Stethoscope size={22} aria-hidden="true" /></div>
-                        <p className={styles.heroCardLabel}>BTCsanté+ AU QUOTIDIEN</p>
-                        <h2>Un suivi plus clair, à chaque étape.</h2>
-                        <p className={styles.heroCardText}>
-                            Des outils de coordination destinés aux médecins et établissements.
-                        </p>
-                        <div className={styles.heroCardDivider} />
-                        <div className={styles.trialLine}>
-                            <span className={styles.trialIcon}><Check size={16} aria-hidden="true" /></span>
-                            <span><strong>Pour les professionnels</strong><small>Les patients ne paient pas d’abonnement</small></span>
-                        </div>
-                    </aside>
-                </div>
-            </section>
-
-            <section className={styles.plansSection} id="offres" aria-labelledby="plans-title">
-                <div className={styles.sectionHeading}>
-                    <span className={styles.sectionEyebrow}>NOS ABONNEMENTS</span>
-                    <h2 id="plans-title">Choisissez votre formule</h2>
-                    <p>Choisissez une offre, puis réglez par Celtiis, MTN MoMo ou Moov Money.</p>
-                </div>
-
-                <div className={styles.planGrid}>
-                    {plans.map((plan) => (
-                        <article
-                            key={plan.name}
-                            className={`${styles.planCard} ${plan.highlighted ? styles.planCardFeatured : ""}`}
-                        >
-                            {plan.highlighted && <span className={styles.popularBadge}>Pour les équipes</span>}
-                            <div className={styles.planTop}>
-                                <div>
-                                    <p className={styles.planName}>{plan.name}</p>
-                                    <p className={styles.planSubtitle}>{plan.subtitle}</p>
-                                </div>
-                                <span className={styles.planIcon}>
-                                    {plan.highlighted
-                                        ? <UsersRound size={20} aria-hidden="true" />
-                                        : <HeartPulse size={20} aria-hidden="true" />}
-                                </span>
-                            </div>
-
-                            <div className={styles.price}>
-                                <span className={styles.priceAmount}>{plan.amount}</span>
-                                <span className={styles.priceCurrency}>FCFA <small>/ 30 jours</small></span>
-                            </div>
-
-                            <div className={styles.featureDivider} />
-                            <p className={styles.includedLabel}>CE QUI EST INCLUS</p>
-                            <ul className={styles.featureList}>
-                                {plan.features.map((feature) => (
-                                    <li key={feature}>
-                                        <span className={styles.featureCheck}><Check size={13} aria-hidden="true" /></span>
-                                        <span>{feature}</span>
-                                    </li>
-                                ))}
-                            </ul>
-
-                            {user?.role === "doctor" || user?.role === "hospital"
-                                ? <Link href={`/abonnement/paiement?plan=${plan.name === "Essentiel" ? "essentiel" : "professionnel"}`} className={plan.highlighted ? styles.featuredCta : styles.planCta}>
-                                    {plan.cta} <ArrowRight size={16} aria-hidden="true" />
-                                </Link>
-                                : user?.role === "patient"
-                                    ? <Link href="/espace" className={plan.highlighted ? styles.featuredCta : styles.planCta}>L’espace patient est gratuit <ArrowRight size={16} aria-hidden="true" /></Link>
-                                    : user?.role === "admin"
-                                        ? <Link href="/espace" className={plan.highlighted ? styles.featuredCta : styles.planCta}>Retour à l’administration <ArrowRight size={16} aria-hidden="true" /></Link>
-                                        : <RequestAccessButton featured={plan.highlighted} />}
-                        </article>
-                    ))}
-                </div>
-                <p className={styles.pricingNote}>
-                    Demande d’accès puis validation par l’administration ; identifiants temporaires et 30 jours d’essai gratuit après approbation. À la fin de l’essai, l’abonnement est requis pour continuer. Les patients gardent un accès gratuit.
-                </p>
-            </section>
-
-            <section className={styles.benefitsSection} aria-labelledby="benefits-title">
-                <div className={styles.benefitsInner}>
-                    <div className={styles.sectionHeading}>
-                        <span className={styles.sectionEyebrow}>L’ESSENTIEL, BIEN PENSÉ</span>
-                        <h2 id="benefits-title">Votre pratique, mieux organisée.</h2>
-                        <p>Des outils professionnels pour faciliter le suivi et la coordination des soins.</p>
-                    </div>
-                    <div className={styles.benefitGrid}>
-                        {benefits.map(({ number, title, description, icon: Icon }) => (
-                            <article className={styles.benefitCard} key={number}>
-                                <div className={styles.benefitTop}>
-                                    <span className={styles.benefitIcon}><Icon size={20} aria-hidden="true" /></span>
-                                    <span className={styles.benefitNumber}>{number}</span>
-                                </div>
-                                <h3>{title}</h3>
-                                <p>{description}</p>
-                            </article>
-                        ))}
-                    </div>
-                </div>
-            </section>
-
-            <section className={styles.securitySection} aria-labelledby="security-title">
-                <div className={styles.securityPanel}>
-                    <div className={styles.securityCopy}>
-                        <span className={styles.securityEyebrow}>
-                            <ShieldCheck size={16} aria-hidden="true" /> CONFIANCE & SÉCURITÉ
-                        </span>
-                        <h2 id="security-title">Vos informations de santé restent au cœur de nos priorités.</h2>
-                        <p>
-                            BTCsanté+ encadre l’accès aux informations selon le rôle de chacun et
-                            place le consentement au centre du partage des données.
-                        </p>
-                        <Link href="/confidentialite" className={styles.securityLink}>
-                            Comprendre vos droits <ArrowRight size={16} aria-hidden="true" />
-                        </Link>
-                    </div>
-                    <div className={styles.securityPoints}>
-                        <div>
-                            <span className={styles.securityPointIcon}><LockKeyhole size={18} aria-hidden="true" /></span>
-                            <span><strong>Accès encadrés</strong><small>Les accès sont définis selon les rôles.</small></span>
-                        </div>
-                        <div>
-                            <span className={styles.securityPointIcon}><ShieldCheck size={18} aria-hidden="true" /></span>
-                            <span><strong>Consentement au centre</strong><small>Vous gardez la maîtrise du partage de vos données.</small></span>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <footer className={styles.footer}>
-                <Link href="/" className={styles.footerBrand}>BTCsanté<span>+</span></Link>
-                <p>Votre santé, connectée.</p>
-                <div>
-                    <Link href="/contact">Contact</Link>
-                    <Link href="/confidentialite">Confidentialité</Link>
-                </div>
-            </footer>
-        </main>
-    );
+    <section className={styles.faqSection}><div className={styles.faqHeading}><p className={styles.sectionEyebrow}>UNE QUESTION ?</p><h2>On vous répond.</h2><p>Besoin d’aide ? <Link href="/contact">Contactez notre équipe <ArrowRight size={14} /></Link></p></div><div className={styles.faqList}>
+      <details><summary>Comment commence l’essai gratuit ?</summary><p>Après vérification et approbation de la demande d’un médecin ou d’un établissement, un essai gratuit de 30 jours commence. À la fin, un abonnement actif est nécessaire pour continuer.</p></details>
+      <details><summary>Le paiement est-il automatique ?</summary><p>Non. Vous effectuez le transfert depuis votre téléphone, puis vous nous transmettez sa référence. L’administration vérifie le paiement avant d’activer l’abonnement.</p></details>
+      <details><summary>Que se passe-t-il si je paie avant la fin de ma période ?</summary><p>Après validation, les 30 jours payés s’ajoutent à la fin de votre essai ou de votre abonnement actif.</p></details>
+      <details><summary>Les patients doivent-ils payer un abonnement ?</summary><p>Non, l’accès patient ne nécessite pas d’abonnement. Les comptes infirmier, pharmacien et sage-femme sont pour l’instant limités aux notifications.</p></details>
+    </div></section>
+    <footer className={styles.footer}><Link href="/" className={styles.footerBrand}><HeartPulse size={18} /> BTCsanté<span>+</span></Link><span>La santé, plus proche de vous.</span><div><Link href="/confidentialite"><LockKeyhole size={14} /> Confidentialité</Link><Link href="/contact">Contact</Link></div></footer>
+  </main>;
 }

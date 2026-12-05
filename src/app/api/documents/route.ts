@@ -1,10 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { auditLogs, doctors, medicalDocuments, medicalRecords, notifications, users } from "@/db/schema";
+import { auditLogs, doctors, medicalDocuments, medicalRecords, users } from "@/db/schema";
 import { getSessionUser } from "@/lib/auth";
 import { encryptValue } from "@/lib/crypto";
 import { hasCareConsent, sameOrigin, withinRateLimit } from "@/lib/security";
 import { hasActiveSubscription } from "@/lib/subscriptions";
+import { createNotifications } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
@@ -28,7 +29,7 @@ export async function POST(request: Request) {
     const name = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 190);
     await db.insert(medicalDocuments).values({ patientId, doctorId: doctor.id, title, category, fileName: name, mimeType: file.type, data: encryptValue(bytes.toString("base64")) });
     await db.insert(medicalRecords).values({ patientId, doctorId: doctor.id, hospitalId: doctor.hospitalId, category, title, description: "Document ajouté au dossier médical.", details: name });
-    await db.insert(notifications).values({ userId: patientId, title: "Nouveau document médical", message: `Le document « ${title} » est disponible dans votre dossier.`, category: "dossier" });
+    await createNotifications({ userId: patientId, title: "Nouveau document médical", message: `Le document « ${title} » est disponible dans votre dossier.`, category: "dossier" });
     await db.insert(auditLogs).values({ userId: current.id, action: "Ajout de document", resource: `Patient ${patient.npi || patient.id}`, details: `Document #${name}` });
     return Response.json({ message: "Document chiffré, enregistré et transmis au patient." });
   } catch (error) { console.error("Document upload error", error); return Response.json({ error: "Impossible d'envoyer ce document." }, { status: 500 }); }

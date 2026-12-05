@@ -10,6 +10,7 @@ export async function POST(request: Request) {
   if (!sameOrigin(request)) return Response.json({ error: "Origine non autorisée." }, { status: 403 });
   const user = await getSessionUser();
   if (!user) return Response.json({ error: "Connexion requise." }, { status: 401 });
+  if (!["patient", "doctor", "hospital", "admin"].includes(user.role)) return Response.json({ error: "Accès non autorisé pour ce compte." }, { status: 403 });
   if (["doctor", "hospital"].includes(user.role) && !(await hasActiveSubscription(user.id))) return Response.json({ error: "Un abonnement professionnel actif est requis.", code: "SUBSCRIPTION_REQUIRED" }, { status: 402 });
   if (!(await withinRateLimit(request, "assistant", 20, 3600, String(user.id)))) return Response.json({ error: "Limite d'utilisation atteinte. Réessayez plus tard." }, { status: 429 });
   const body = await request.json().catch(() => ({}));

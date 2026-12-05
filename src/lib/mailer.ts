@@ -107,7 +107,7 @@ Ce code est à usage unique et expire dans <strong>${options.minutes} minutes</s
   return sendMail({ to: options.to, subject: "BTCsanté+ · Code de réinitialisation", text, html });
 }
 
-export async function sendAccountInvitation(options: { to: string | null; fullName: string; temporaryPassword: string; supportEmail?: string }): Promise<MailResult> {
+export async function sendAccountInvitation(options: { to: string | null; fullName: string; temporaryPassword: string; supportEmail?: string; hasTrial?: boolean; secretary?: boolean }): Promise<MailResult> {
   const { text, html } = layout(
     "Votre compte professionnel est créé",
     `Bonjour ${escapeHtml(options.fullName)},<br><br>Un compte vous a été ouvert sur BTCsanté+.<br><br>
@@ -117,7 +117,7 @@ export async function sendAccountInvitation(options: { to: string | null; fullNa
   <div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:1px">Mot de passe temporaire</div>
   <div style="font-size:15px;font-weight:600;font-family:ui-monospace,monospace">${escapeHtml(options.temporaryPassword)}</div>
 </div>
-Vous devrez choisir un mot de passe définitif à la première connexion. Votre compte bénéficie de 30 jours d’essai gratuit à compter de l’approbation ; à son expiration, un abonnement actif sera nécessaire pour poursuivre l’utilisation.${options.supportEmail ? `<br><br>En cas de difficulté : ${escapeHtml(options.supportEmail)}` : ""}`,
+Vous devrez choisir un mot de passe définitif à la première connexion.${options.secretary ? " Ce compte permet de gérer les rendez-vous de l’établissement, sans accès aux dossiers ni aux motifs médicaux." : options.hasTrial === false ? " Ce compte est limité à la connexion et aux notifications : il ne permet pas de consulter des dossiers médicaux." : " Votre compte bénéficie de 30 jours d’essai gratuit à compter de l’approbation ; à son expiration, un abonnement actif sera nécessaire pour poursuivre l’utilisation."}${options.supportEmail ? `<br><br>En cas de difficulté : ${escapeHtml(options.supportEmail)}` : ""}`,
   );
   return sendMail({ to: options.to, subject: "BTCsanté+ · Votre compte professionnel", text, html });
 }
