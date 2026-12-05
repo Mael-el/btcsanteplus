@@ -24,6 +24,7 @@ import {
   X,
 } from "lucide-react";
 import { AuthModal } from "@/components/auth-modal";
+import { InstallAppButton } from "@/components/pwa";
 import { ARTICLES } from "@/lib/news";
 
 export function WelcomeScreen({
@@ -46,21 +47,19 @@ export function WelcomeScreen({
 
   return (
     <div className="public-site classic-site">
-      {/* BANDEAU INSTITUTIONNEL RÉPUBLICAIN */}
+      {/* BANDEAU DE LA PLATEFORME */}
       <div className="institution-topbar">
         <div className="institution-topbar-inner">
           <div className="institution-flag-wrap">
             <span className="flag-bar green" />
             <span className="flag-bar yellow" />
             <span className="flag-bar red" />
-            <strong>RÉPUBLIQUE DU BÉNIN</strong>
-            <span className="institution-sep">·</span>
-            <span>MINISTÈRE DE LA SANTÉ</span>
+            <strong>BTCsanté+ BÉNIN</strong>
           </div>
           <div className="institution-top-meta">
-            <span><ShieldCheck size={13} /> Plateforme Nationale Sécurisée</span>
+            <span><ShieldCheck size={13} /> Plateforme de coordination des soins</span>
             <span className="institution-sep">·</span>
-            <span><LockKeyhole size={13} /> Conforme Loi n° 2017-20 (APDP)</span>
+            <span><LockKeyhole size={13} /> Conformité à vérifier</span>
           </div>
         </div>
       </div>
@@ -112,14 +111,14 @@ export function WelcomeScreen({
           <div className="classic-hero-inner">
             <div className="classic-hero-text">
               <div className="classic-kicker">
-                <span className="kicker-badge">SYSTÈME NATIONAL</span>
+                <span className="kicker-badge">SANTÉ CONNECTÉE</span>
                 <span>COORDINATION CLINIQUE & DOSSIER PARTAGÉ</span>
               </div>
-              <h1>Le dossier médical partagé, confidentiel et souverain.</h1>
+              <h1>Un dossier médical partagé pour mieux coordonner les soins.</h1>
               <p className="classic-lead">
                 BTCsanté+ relie les citoyens béninois, les praticiens et les établissements de
                 soins autour d’un dossier médical unique. Vos consultations, ordonnances et
-                résultats d’examens sont centralisés sous votre contrôle exclusif.
+                résultats d’examens peuvent être consultés selon les autorisations accordées.
               </p>
 
               <div className="classic-hero-buttons">
@@ -138,27 +137,28 @@ export function WelcomeScreen({
                 >
                   Accéder à mon espace
                 </button>
+                <InstallAppButton />
               </div>
 
               <div className="classic-trust-strip">
                 <div className="trust-item">
                   <ShieldCheck size={18} />
                   <div>
-                    <strong>Secret médical garanti</strong>
+                    <strong>Confidentialité des données</strong>
                     <span>Consentement préalable et révocable</span>
                   </div>
                 </div>
                 <div className="trust-item">
                   <LockKeyhole size={18} />
                   <div>
-                    <strong>Chiffrement des données</strong>
-                    <span>Conformité APDP & Loi n° 2017-20</span>
+                    <strong>Documents médicaux chiffrés</strong>
+                    <span>Conformité juridique à vérifier</span>
                   </div>
                 </div>
                 <div className="trust-item">
                   <FileHeart size={18} />
                   <div>
-                    <strong>Identifiant NPI unique</strong>
+                    <strong>Identifiant interne BTCsanté+</strong>
                     <span>Délivré dès l’inscription en ligne</span>
                   </div>
                 </div>
@@ -169,7 +169,7 @@ export function WelcomeScreen({
               <div className="visual-frame">
                 <Image
                   src="/images/doctor-hero.jpg"
-                  alt="Consultation médicale dans un centre hospitalier au Bénin"
+                  alt="Illustration d’une consultation médicale"
                   width={600}
                   height={500}
                   priority
@@ -178,8 +178,8 @@ export function WelcomeScreen({
                 <div className="visual-caption">
                   <div className="caption-icon"><Hospital size={16} /></div>
                   <div>
-                    <strong>Réseau hospitalier national</strong>
-                    <small>Hôpitaux publics, cliniques agréées et centres de santé</small>
+                    <strong>Établissements de santé</strong>
+                    <small>Pour la coordination entre patients et professionnels</small>
                   </div>
                 </div>
               </div>
@@ -194,7 +194,7 @@ export function WelcomeScreen({
             <h2>Quatre espaces dédiés pour une continuité optimale des soins</h2>
             <p>
               Chaque acteur de la chaîne de santé dispose d’un portail professionnel sécurisé,
-              avec des prérogatives et des niveaux d’accès strictement réglementés.
+              avec des accès définis selon les rôles et les autorisations de soins.
             </p>
           </div>
 
@@ -206,7 +206,7 @@ export function WelcomeScreen({
               <h3>Espace Patient</h3>
               <p>
                 Dossier médical unique, prise de rendez-vous en ligne, ordonnances
-                téléchargeables en PDF officiel et gestion autonome de vos consentements.
+                téléchargeables en PDF et gestion autonome de vos consentements.
               </p>
               <ul className="classic-card-points">
                 <li><CheckCircle2 size={14} /> Identifiant BTCsanté+ et QR code personnel</li>
@@ -226,8 +226,8 @@ export function WelcomeScreen({
               </p>
               <ul className="classic-card-points">
                 <li><CheckCircle2 size={14} /> Comptes validés par l’administration</li>
-                <li><CheckCircle2 size={14} /> Émission d’ordonnances certifiées</li>
-                <li><CheckCircle2 size={14} /> Validation du numéro d’ordre des médecins</li>
+                <li><CheckCircle2 size={14} /> Émission d’ordonnances téléchargeables</li>
+                <li><CheckCircle2 size={14} /> Numéro professionnel renseigné au dossier</li>
               </ul>
             </article>
 
@@ -251,28 +251,27 @@ export function WelcomeScreen({
               <div className="card-header-icon gold">
                 <Building2 size={22} />
               </div>
-              <h3>Administration Nationale</h3>
+              <h3>Administration BTCsanté+</h3>
               <p>
-                Régulation de l’infrastructure de santé numérique : vérification des demandes
-                d’accès, audit immuable des consultations et pilotage des indicateurs nationaux.
+                Gestion de la plateforme : examen des demandes d’accès, suivi des activités
+                et consultation du journal d’audit.
               </p>
               <ul className="classic-card-points">
                 <li><CheckCircle2 size={14} /> Contrôle rigoureux des habilitations</li>
-                <li><CheckCircle2 size={14} /> Journalisation intégrale des accès</li>
-                <li><CheckCircle2 size={14} /> Respect des normes sanitaires béninoises</li>
+                <li><CheckCircle2 size={14} /> Journal d’audit des actions</li>
+                <li><CheckCircle2 size={14} /> Cadre juridique à faire valider</li>
               </ul>
             </article>
           </div>
         </section>
 
-        {/* ACTUALITÉS & COMMUNIQUÉS OFFICIELS */}
+        {/* ACTUALITÉS & CONSEILS */}
         <section className="classic-section classic-bg-soft" id="actualites">
           <div className="classic-section-head">
             <span className="section-eyebrow">COMMUNIQUÉS & SANTÉ PUBLIQUE</span>
             <h2>Actualités médicales et recommandations sanitaires</h2>
             <p>
-              Consultez les informations officielles, les campagnes de prévention nationale et
-              les avancées du réseau hospitalier BTCsanté+ au Bénin.
+              Retrouvez des informations et des conseils de santé publiés par BTCsanté+.
             </p>
           </div>
 
@@ -294,7 +293,7 @@ export function WelcomeScreen({
                     <Clock3 size={13} /> {article.readTime}
                   </span>
                   <Link href="/actualites" className="classic-link">
-                    Lire le communiqué <ArrowRight size={14} />
+                    Lire l’article <ArrowRight size={14} />
                   </Link>
                 </div>
               </article>
@@ -312,13 +311,13 @@ export function WelcomeScreen({
         <section className="classic-section" id="securite">
           <div className="classic-trust-banner">
             <div className="trust-banner-content">
-              <span className="section-eyebrow white">CONFORMITÉ LÉGALE & DÉONTOLOGIQUE</span>
-              <h2>La protection absolue de vos données médicales</h2>
+              <span className="section-eyebrow white">PROTECTION DES DONNÉES & CADRE JURIDIQUE</span>
+              <h2>La protection de vos données médicales</h2>
               <p>
-                La plateforme BTCsanté+ est conçue dans le respect strict du Code du numérique en
-                République du Bénin (loi n° 2017-20) et des règles déontologiques de l’Ordre des
-                Médecins. Aucune information médicale n’est cédée, monétisée ni accessible sans
-                votre accord exprès.
+                BTCsanté+ intègre des mesures de protection, notamment des autorisations de soins
+                et le chiffrement des fichiers médicaux. La conformité juridique, les formalités
+                applicables et les mesures de sécurité restent à faire valider avant le traitement
+                de données de santé réelles.
               </p>
               <div className="trust-banner-actions">
                 <Link href="/confidentialite" className="btn btn-white btn-classic">
@@ -339,21 +338,21 @@ export function WelcomeScreen({
                 <LockKeyhole size={20} />
                 <div>
                   <strong>Chiffrement fort AES-256</strong>
-                  <span>Tous vos documents et ordonnances sont chiffrés en base de données.</span>
+                  <span>Les fichiers médicaux enregistrés sont chiffrés en base de données.</span>
                 </div>
               </div>
               <div className="guarantee-box">
                 <CheckCircle2 size={20} />
                 <div>
-                  <strong>Audit immuable des accès</strong>
-                  <span>Chaque consultation de votre dossier fait l’objet d’un journal d’audit.</span>
+                  <strong>Journal d’audit</strong>
+                  <span>Des actions et accès sont enregistrés dans un journal d’audit.</span>
                 </div>
               </div>
               <div className="guarantee-box">
                 <HeartPulse size={20} />
                 <div>
-                  <strong>Droit à la portabilité (APDP)</strong>
-                  <span>Export complet de votre dossier en PDF ou format JSON en un clic.</span>
+                  <strong>Export de données</strong>
+                  <span>Des fonctions d’export sont disponibles depuis votre espace.</span>
                 </div>
               </div>
             </div>
@@ -366,8 +365,8 @@ export function WelcomeScreen({
             <span className="section-eyebrow">OUVERTURE DE COMPTE</span>
             <h2>Créez votre dossier patient en trois étapes simples</h2>
             <p>
-              L’auto-inscription est ouverte à tous les résidents. Munissez-vous simplement de
-              vos coordonnées pour obtenir immédiatement votre NPI BTCsanté+.
+              Lorsque les inscriptions sont ouvertes, renseignez vos coordonnées pour obtenir
+              un identifiant interne BTCsanté+, distinct du NPI national officiel.
             </p>
           </div>
 
@@ -392,7 +391,7 @@ export function WelcomeScreen({
               <span className="step-numeral">III</span>
               <h3>Délivrance de l’Identifiant</h3>
               <p>
-                Votre NPI BTCsanté+ et votre QR code médical sont émis immédiatement. Votre
+                Votre identifiant interne BTCsanté+ et votre QR code sont émis à l’inscription. Votre
                 tableau de bord personnel est opérationnel.
               </p>
             </div>
@@ -417,7 +416,7 @@ export function WelcomeScreen({
         </section>
       </main>
 
-      {/* PIED DE PAGE INSTITUTIONNEL */}
+      {/* PIED DE PAGE */}
       <footer className="classic-footer">
         <div className="classic-footer-inner">
           <div className="footer-col brand-col">
@@ -428,11 +427,10 @@ export function WelcomeScreen({
               <strong>BTCsanté<span>+</span> BÉNIN</strong>
             </div>
             <p className="footer-desc">
-              Plateforme nationale de santé numérique placée sous la supervision du Ministère
-              de la Santé de la République du Bénin.
+              Plateforme de coordination des soins et de gestion de dossiers médicaux au Bénin.
             </p>
             <div className="footer-national-tag">
-              <span>RÉPUBLIQUE DU BÉNIN</span>
+              <span>BTCsanté+ BÉNIN</span>
             </div>
           </div>
 
@@ -478,7 +476,7 @@ export function WelcomeScreen({
 
         <div className="classic-footer-bottom">
           <div className="footer-bottom-inner">
-            <p>© 2026 République du Bénin — Ministère de la Santé. Tous droits réservés.</p>
+            <p>© {new Date().getFullYear()} BTCsanté+ Bénin. Tous droits réservés.</p>
             <div className="footer-bottom-links">
               <Link href="/confidentialite">Mentions légales</Link>
               <span>·</span>

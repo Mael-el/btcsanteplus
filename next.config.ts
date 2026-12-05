@@ -23,7 +23,7 @@ const nextConfig: NextConfig = {
   // Origines autorisées en développement : aperçu Arena + accès local direct.
   allowedDevOrigins: ["*.e2b.app", "localhost", "127.0.0.1"],
   async headers() {
-    return [{ source: "/:path*", headers: [
+    return [{ source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] }, { source: "/:path*", headers: [
       { key: "Content-Security-Policy", value: csp },
       // Use CSP alone in development so the Arena preview can embed the app.
       ...(!isDevelopment ? [{ key: "X-Frame-Options", value: "DENY" }] : []),

@@ -19,7 +19,8 @@
     "db:import:health-facilities:file": "node scripts/import-health-facilities-file.mjs",
     "db:import:hospitals": "node scripts/import-hospitals-osm.mjs",
     "maintenance:purge": "node scripts/maintenance-purge.mjs",
-    "db:provision-roles": "echo 'Exécuter scripts/provision-db-roles.sql avec un superutilisateur'"
+    "db:provision-roles": "echo 'Exécuter scripts/provision-db-roles.sql avec un superutilisateur'",
+    "test:pwa": "node scripts/test-pwa.mjs"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^5.3.0",

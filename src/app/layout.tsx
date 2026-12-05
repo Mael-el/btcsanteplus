@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import type { ReactNode } from "react";
 // Polices auto-hébergées : aucun appel à fonts.googleapis.com, qui laissait le site
@@ -7,14 +7,18 @@ import "@fontsource-variable/figtree";
 import "@fontsource-variable/plus-jakarta-sans";
 import "./globals.css";
 import { SiteShortcuts } from "@/components/public-shortcuts";
+import { PwaProvider } from "@/components/pwa";
 
 export const metadata: Metadata = {
   title: "BTCsanté+ — Votre santé, connectée",
   description: "La plateforme de santé numérique béninoise qui relie patients, médecins et établissements autour d'un dossier médical unique.",
   applicationName: "BTCsanté+ Bénin",
   keywords: ["BTCsanté+", "santé numérique", "Bénin", "dossier médical", "rendez-vous médical"],
-  icons: { icon: "/images/btcsante-plus-mark.svg" },
+  icons: { icon: "/images/btcsante-plus-mark.svg", apple: "/icons/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "BTCsanté+", statusBarStyle: "default" },
 };
+
+export const viewport: Viewport = { themeColor: "#0f2a43", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
@@ -23,10 +27,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {/* Applique le thème avant le premier rendu : sans ce script, un flash
             blanc apparaît à chaque chargement en thème sombre. */}
         <Script id="theme-bootstrap" src="/theme-bootstrap.js" strategy="beforeInteractive" />
+        <PwaProvider>
         {children}
         {/* AYABA et le choix du thème restent accessibles partout, y compris
             avant la création d'un compte. */}
         <SiteShortcuts />
+        </PwaProvider>
       </body>
     </html>
   );

@@ -72,7 +72,7 @@ Les connexions professionnelles et administrateur reposent actuellement sur le m
 - **Résultats d’examens** : consultation et téléchargement direct des fichiers d'analyses et comptes-rendus chiffrés en base (`/api/documents/[id]`).
 - **Historique & Suivi médical** : chronologie unifiée retraçant l'ensemble des événements (soins, RDV, ordonnances délivrées, consentements de soins et événements de sécurité).
 - **Notifications** : alertes de rendez-vous et sécurité, avec marquage individuel ou global.
-- **Paramètres & Sécurité** : changement de mot de passe sécurisé, déconnexion des autres appareils, déconnexion globale, accessibilité (grande police, synthèse vocale), mode hors ligne.
+- **Paramètres & Sécurité** : changement de mot de passe sécurisé, déconnexion des autres appareils, déconnexion globale, accessibilité (grande police, synthèse vocale) et installation sur écran d’accueil.
 - **Déconnexion** : fermeture propre de session avec révocation du jeton en base.
 
 ### 3. AYABA — assistante de la plateforme
@@ -86,6 +86,12 @@ Sans compte, AYABA présente la plateforme et son fonctionnement (inscription, N
 - Elle ne pose pas de diagnostic et renvoie vers le 112 en cas d’urgence.
 - La question posée n’est pas journalisée : seul l’identifiant du sujet reconnu est enregistré dans le journal d’audit.
 - Limite : 120 questions par heure et par compte.
+
+### Installation sur mobile (PWA)
+
+Depuis le site en HTTPS, utilisez « Installer l’application » lorsque le navigateur le propose. Sur iPhone ou iPad, ouvrez le site dans Safari, puis choisissez **Partager → Sur l’écran d’accueil**. L’installation dépend du navigateur et de ses critères ; aucune application de magasin n’est nécessaire.
+
+Une connexion reste nécessaire pour consulter les dossiers et utiliser la plateforme. Hors ligne, seule une page d’information statique est disponible après la première visite ; les pages personnelles, documents et réponses des API ne sont pas mis en cache par le service worker. Les anciennes versions de son cache sont supprimées à la mise à jour.
 
 ### 4. Mode sombre
 
