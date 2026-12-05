@@ -3,11 +3,13 @@ import { compare, hash } from "bcryptjs";
 import { and, eq, or } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { accessRequests, auditLogs, notifications, platformSettings, sessions, users } from "@/db/schema";
+import { accessRequests, auditLogs, platformSettings, sessions, users } from "@/db/schema";
 import { clearSession, createSignedToken, getSessionUser, publicUser, revokeAllSessions, revokeOtherSessions, setSession, verifySignedToken } from "@/lib/auth";
 import { RESET_TTL_MINUTES, consumeReset, findValidReset, issueResetCode } from "@/lib/password-reset";
 import { passwordProblem, sameOrigin, withinRateLimit } from "@/lib/security";
 import { sendPasswordResetCode, sendSecurityAlert } from "@/lib/mailer";
+import { createNotifications } from "@/lib/push";
+import { isLimitedProfessional } from "@/lib/professional-roles";
 
 export const dynamic = "force-dynamic";
 const credentialsSchema = z.object({ identifier: z.string().trim().min(3), password: z.string().min(1) });
@@ -62,7 +64,7 @@ export async function POST(request: Request) {
       const mailed = await sendPasswordResetCode({ to: user.email, fullName: user.fullName, code: reset.code, minutes: RESET_TTL_MINUTES });
       const admins = mailed.sent ? [] : await db.select({ id: users.id }).from(users).where(eq(users.role, "admin"));
       if (admins.length) {
-        await db.insert(notifications).values(admins.map((admin) => ({
+        await createNotifications(admins.map((admin) => ({
           userId: admin.id,
           title: "Demande de réinitialisation",
           message: `${user.fullName} (${user.email}) demande une réinitialisation de mot de passe. Vérifiez son identité puis générez un code depuis Utilisateurs.`,
@@ -169,13 +171,15 @@ export async function POST(request: Request) {
     }
 
     if (action === "requestAccess") {
+      const role = String(body.role || ""); const applicantName = String(body.applicantName || "").trim(); const email = String(body.email || "").trim().toLowerCase(); const phone = String(body.phone || "").trim();
+      const organization = String(body.organization || "").trim(); const specialty = String(body.specialty || "").trim(); const licenseNumber = String(body.licenseNumber || "").trim();
+      if ((!["doctor", "hospital", "secretary"].includes(role) && !isLimitedProfessional(role)) || applicantName.length < 2 || applicantName.length > 180 || phone.length < 8 || phone.length > 40 || email.length > 255 || organization.length > 180 || specialty.length > 120 || licenseNumber.length > 60 || !z.email().safeParse(email).success) return Response.json({ error: "Veuillez compléter les informations requises." }, { status: 400 });
+      if (role === "doctor" && licenseNumber.length < 3) return Response.json({ error: "Le numéro d'ordre / licence est requis pour un médecin." }, { status: 400 });
+      if (["doctor", "hospital", "secretary"].includes(role) && !organization) return Response.json({ error: "L’établissement est requis pour cette demande." }, { status: 400 });
       if (!(await withinRateLimit(request, "access-request", 5, 3600))) return Response.json({ error: "Trop de demandes. Réessayez plus tard." }, { status: 429 });
-      const role = String(body.role || ""); const applicantName = String(body.applicantName || "").trim(); const email = String(body.email || "").trim().toLowerCase();
-      if (!["doctor", "hospital"].includes(role) || applicantName.length < 2 || !z.email().safeParse(email).success) return Response.json({ error: "Veuillez compléter les informations requises." }, { status: 400 });
-      if (role === "doctor" && String(body.licenseNumber || "").trim().length < 3) return Response.json({ error: "Le numéro d'ordre / licence est requis pour un médecin." }, { status: 400 });
       const [existing] = await db.select().from(accessRequests).where(and(eq(accessRequests.email, email), eq(accessRequests.status, "en attente"))).limit(1);
       if (existing) return Response.json({ error: "Une demande est déjà en cours pour cette adresse." }, { status: 409 });
-      await db.insert(accessRequests).values({ applicantName, email, phone: String(body.phone || ""), role, organization: String(body.organization || ""), specialty: String(body.specialty || ""), licenseNumber: String(body.licenseNumber || "") || null });
+      await db.insert(accessRequests).values({ applicantName, email, phone, role, organization, specialty, licenseNumber: licenseNumber || null });
       return Response.json({ message: "Demande reçue. Un contrôle humain est nécessaire avant l'activation." }, { status: 201 });
     }
 

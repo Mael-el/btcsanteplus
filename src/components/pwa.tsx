@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Download } from "lucide-react";
+import { PushNotificationControls } from "@/components/push-notifications";
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -60,7 +61,7 @@ export function PwaProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  return <PwaContext.Provider value={{ prompt, ios, installed, install }}>{children}</PwaContext.Provider>;
+  return <PwaContext.Provider value={{ prompt, ios, installed, install }}>{children}<PushNotificationControls banner /></PwaContext.Provider>;
 }
 
 export function InstallAppButton() {

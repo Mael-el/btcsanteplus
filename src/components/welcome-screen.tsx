@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { AuthModal } from "@/components/auth-modal";
 import { InstallAppButton } from "@/components/pwa";
+import { PushNotificationControls } from "@/components/push-notifications";
 import { ARTICLES } from "@/lib/news";
 
 export function WelcomeScreen({
@@ -81,6 +82,7 @@ export function WelcomeScreen({
           <a href="#actualites">Actualités</a>
           <a href="#securite">Sécurité & Droits</a>
           <a href="#inscription">Inscription</a>
+          <Link href="/annuaire">Annuaire santé</Link>
           <Link href="/abonnement">Abonnement</Link>
           <Link href="/contact">Nous contacter</Link>
         </nav>
@@ -101,6 +103,7 @@ export function WelcomeScreen({
         <a href="#actualites" onClick={() => setMenuOpen(false)}>Actualités</a>
         <a href="#securite" onClick={() => setMenuOpen(false)}>Sécurité & Droits</a>
         <a href="#inscription" onClick={() => setMenuOpen(false)}>Inscription</a>
+        <Link href="/annuaire" onClick={() => setMenuOpen(false)}>Annuaire santé</Link>
         <Link href="/abonnement" onClick={() => setMenuOpen(false)}>Abonnement</Link>
         <Link href="/contact" onClick={() => setMenuOpen(false)}>Nous contacter</Link>
       </div>
@@ -137,7 +140,9 @@ export function WelcomeScreen({
                 >
                   Accéder à mon espace
                 </button>
+                <button type="button" className="btn btn-outline" onClick={() => onAuthOpen("access")}>Demander un accès professionnel</button>
                 <InstallAppButton />
+                <PushNotificationControls />
               </div>
 
               <div className="classic-trust-strip">

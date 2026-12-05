@@ -74,8 +74,8 @@ async function sessionCookieOptions(ttl: number) {
  * aussi le jeton via l'en-tête `x-sante-session`, et le renvoie sur les réponses
  * d'authentification pour que le client puisse le conserver.
  *
- * Ce n'est pas un affaiblissement : le jeton reste aléatoire (32 octets), haché en
- * base, révocable et à durée de vie limitée. L'en-tête étant de nature CORS
+ * Le stockage du jeton côté JavaScript accroît l'exposition en cas de XSS, même
+ * s'il est aléatoire, haché en base et révocable. L'en-tête étant de nature CORS
  * (non simple), il ne peut pas être forgé par un site tiers en cross-origin.
  */
 export const SESSION_HEADER = "x-sante-session";
@@ -86,7 +86,7 @@ export async function setSession(userId: number) {
   const [user] = await db.select({ role: users.role, mustChangePassword: users.mustChangePassword }).from(users).where(eq(users.id, userId)).limit(1);
   if (!user) throw new Error("Unknown user");
   if (user.mustChangePassword) throw new Error("Initial password change required");
-  const privileged = ["doctor", "hospital", "admin"].includes(user.role);
+  const privileged = ["doctor", "hospital", "admin", "secretary"].includes(user.role);
   const ttl = privileged ? 60 * 60 * 12 : 60 * 60 * 24 * 7;
   await db.insert(sessions).values({ tokenHash: digest(token), userId, expiresAt: new Date(Date.now() + ttl * 1000) });
   (await cookies()).set(COOKIE_NAME, token, await sessionCookieOptions(ttl));

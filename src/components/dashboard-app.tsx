@@ -11,60 +11,58 @@ import { HospitalPage } from "@/components/hospital-pages";
 import { PatientPage } from "@/components/patient-pages";
 import { AyabaPage, AyabaPanel } from "@/components/ayaba-assistant";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { PushNotificationControls } from "@/components/push-notifications";
+import { ProfessionalWorkspace } from "@/components/professional-workspace";
+import { isLimitedProfessional } from "@/lib/professional-roles";
 import { WelcomeScreen } from "@/components/welcome-screen";
 import { Avatar, Modal, firstName, type ActionResult, type ScreenProps } from "@/components/shared";
 import { SkeletonCard, SkeletonText, SkeletonGrid, SkeletonList, PageTransition, PulseBadge } from "@/components/skeleton";
 import type { BootstrapData, Role } from "@/lib/types";
 import { sessionHeaders, setSessionToken } from "@/lib/session-client";
+import { SubscriptionPaymentPageClient } from "@/app/abonnement/paiement/subscription-payment-page-client";
 
 type NavItem = { id: string; label: string; icon: LucideIcon; badge?: string };
-type NavGroup = { title: string; items: NavItem[] };
+type NavGroup = { title: string; items: NavItem[]; collapsible?: boolean; hidden?: boolean; icon?: LucideIcon };
 const navigation: Record<Role, NavGroup[]> = {
   patient: [
-    {
-      title: "SANTÉ & SOINS",
-      items: [
-        { id: "overview", label: "Tableau de bord", icon: LayoutDashboard },
-        { id: "profile", label: "Profil personnel", icon: UserRound },
-        { id: "appointments", label: "Mes rendez-vous", icon: CalendarDays },
-        { id: "records", label: "Dossier médical", icon: FileHeart },
-        { id: "prescriptions", label: "Mes ordonnances", icon: Pill },
-        { id: "results", label: "Résultats d'examens", icon: Activity },
-      ],
-    },
-    {
-      title: "SUIVI & SERVICES",
-      items: [
-        { id: "history", label: "Historique & Suivi", icon: ClipboardList },
-        { id: "notifications", label: "Notifications", icon: Bell },
-        { id: "payments", label: "Paiements", icon: Wallet },
-        { id: "donations", label: "Don de sang", icon: Droplets },
-        { id: "locations", label: "Trouver un centre", icon: MapPin },
-        { id: "identity", label: "Rechercher un NPI", icon: ScanLine },
-        { id: "assistant", label: "Assistant santé", icon: Sparkles },
-        { id: "ayaba", label: "AYABA · Aide", icon: HelpCircle },
-      ],
-    },
-    {
-      title: "SÉCURITÉ & COMPTE",
-      items: [
-        { id: "settings", label: "Paramètres & Sécurité", icon: Settings2 },
-        { id: "privacy", label: "Confidentialité & Droits", icon: ShieldCheck },
-      ],
-    },
+    { title: "MON ESPACE SANTÉ", items: [
+      { id: "overview", label: "Accueil", icon: LayoutDashboard },
+      { id: "appointments", label: "Mes rendez-vous", icon: CalendarDays },
+      { id: "records", label: "Mon dossier médical", icon: FileHeart },
+    ] },
+    // Dossier subsections stay navigable from the dossier, without crowding the sidebar.
+    { title: "DOSSIER", hidden: true, items: [
+      { id: "prescriptions", label: "Ordonnances", icon: Pill },
+      { id: "results", label: "Résultats", icon: Activity },
+      { id: "history", label: "Historique", icon: ClipboardList },
+    ] },
+    { title: "Mon compte", collapsible: true, icon: UserRound, items: [
+      { id: "profile", label: "Mon profil", icon: UserRound },
+      { id: "privacy", label: "Confidentialité & droits", icon: ShieldCheck },
+      { id: "settings", label: "Paramètres & sécurité", icon: Settings2 },
+    ] },
+    { title: "Autres services", collapsible: true, icon: Plus, items: [
+      { id: "notifications", label: "Notifications", icon: Bell },
+      { id: "locations", label: "Trouver un centre", icon: MapPin },
+      { id: "payments", label: "Paiements", icon: Wallet },
+      { id: "donations", label: "Don de sang", icon: Droplets },
+      { id: "identity", label: "Rechercher un NPI", icon: ScanLine },
+      { id: "assistant", label: "Assistant santé", icon: Sparkles },
+      { id: "ayaba", label: "AYABA · Aide", icon: HelpCircle },
+    ] },
   ],
   doctor: [
-    { title: "MENU PRINCIPAL", items: [{ id: "overview", label: "Vue d’ensemble", icon: LayoutDashboard }, { id: "identity", label: "Rechercher un NPI", icon: ScanLine }, { id: "patients", label: "Mes patients", icon: Users }, { id: "consultations", label: "Consultations", icon: Stethoscope }, { id: "agenda", label: "Mon agenda", icon: CalendarDays }, { id: "prescriptions", label: "Ordonnances", icon: Pill }] },
-    { title: "SÉCURITÉ", items: [{ id: "audit", label: "Journal d’audit", icon: ShieldCheck }, { id: "ayaba", label: "AYABA · Aide", icon: HelpCircle }, { id: "settings", label: "Paramètres", icon: Settings2 }] },
+    { title: "MON ACTIVITÉ", items: [{ id: "overview", label: "Accueil", icon: LayoutDashboard }, { id: "agenda", label: "Mon agenda", icon: CalendarDays }, { id: "patients", label: "Mes patients", icon: Users }, { id: "consultations", label: "Consultations", icon: Stethoscope }, { id: "prescriptions", label: "Ordonnances", icon: Pill }] },
+    { title: "Outils & compte", collapsible: true, icon: Settings2, items: [{ id: "identity", label: "Rechercher un NPI", icon: ScanLine }, { id: "audit", label: "Journal d’audit", icon: ShieldCheck }, { id: "subscription", label: "Mon abonnement", icon: Wallet }, { id: "ayaba", label: "AYABA · Aide", icon: HelpCircle }, { id: "settings", label: "Paramètres", icon: Settings2 }] },
   ],
   hospital: [
-    { title: "MENU PRINCIPAL", items: [{ id: "overview", label: "Vue d’ensemble", icon: LayoutDashboard }, { id: "identity", label: "Rechercher un NPI", icon: ScanLine }, { id: "doctors", label: "Médecins", icon: Stethoscope }, { id: "patients", label: "Patients & dossiers", icon: Users }, { id: "services", label: "Services & lits", icon: BedDouble }, { id: "pharmacy", label: "Pharmacie & stocks", icon: Pill }] },
-    { title: "GESTION", items: [{ id: "orders", label: "Commandes", icon: ShoppingCart }, { id: "finances", label: "Ventes & finances", icon: Wallet }, { id: "blood", label: "Stock de sang", icon: Droplets }, { id: "reports", label: "Rapports", icon: FileBarChart2 }] },
-    { title: "SÉCURITÉ", items: [{ id: "audit", label: "Journal d’audit", icon: ShieldCheck }, { id: "ayaba", label: "AYABA · Aide", icon: HelpCircle }, { id: "settings", label: "Paramètres", icon: Settings2 }] },
+    { title: "MON ÉTABLISSEMENT", items: [{ id: "overview", label: "Accueil", icon: LayoutDashboard }, { id: "patients", label: "Patients & dossiers", icon: Users }, { id: "doctors", label: "Équipe médicale", icon: Stethoscope }, { id: "services", label: "Services & lits", icon: BedDouble }, { id: "pharmacy", label: "Pharmacie & stocks", icon: Pill }] },
+    { title: "Gestion", collapsible: true, icon: ClipboardList, items: [{ id: "orders", label: "Commandes", icon: ShoppingCart }, { id: "finances", label: "Ventes & finances", icon: Wallet }, { id: "blood", label: "Stock de sang", icon: Droplets }, { id: "reports", label: "Rapports", icon: FileBarChart2 }] },
+    { title: "Outils & compte", collapsible: true, icon: Settings2, items: [{ id: "identity", label: "Rechercher un NPI", icon: ScanLine }, { id: "audit", label: "Journal d’audit", icon: ShieldCheck }, { id: "subscription", label: "Mon abonnement", icon: Wallet }, { id: "ayaba", label: "AYABA · Aide", icon: HelpCircle }, { id: "settings", label: "Paramètres", icon: Settings2 }] },
   ],
   admin: [
-    { title: "MENU PRINCIPAL", items: [{ id: "overview", label: "Vue nationale", icon: LayoutDashboard }, { id: "access", label: "Demandes d’accès", icon: UserCheck }, { id: "users", label: "Utilisateurs", icon: Users }, { id: "identity", label: "Rechercher un NPI", icon: ScanLine }, { id: "hospitals", label: "Établissements", icon: Hospital }, { id: "patients", label: "Patients", icon: UserRound }] },
-    { title: "SUPERVISION", items: [{ id: "payments", label: "Paiements soins", icon: Wallet }, { id: "subscription-payments", label: "Abonnements & paiements", icon: Check }, { id: "statistics", label: "Statistiques", icon: FileBarChart2 }, { id: "communication", label: "Communication", icon: MessageCircle }, { id: "privacy", label: "Droits des patients", icon: LockKeyhole }, { id: "audit", label: "Journal d’audit", icon: ShieldCheck }, { id: "ayaba", label: "AYABA · Aide", icon: HelpCircle }, { id: "settings", label: "Paramètres", icon: Settings2 }] },
+    { title: "ADMINISTRATION", items: [{ id: "overview", label: "Vue nationale", icon: LayoutDashboard }, { id: "access", label: "Demandes d’accès", icon: UserCheck }, { id: "users", label: "Utilisateurs", icon: Users }, { id: "hospitals", label: "Établissements", icon: Hospital }] },
+    { title: "Supervision", collapsible: true, icon: ClipboardList, items: [{ id: "patients", label: "Patients", icon: UserRound }, { id: "identity", label: "Rechercher un NPI", icon: ScanLine }, { id: "payments", label: "Paiements soins", icon: Wallet }, { id: "subscription-payments", label: "Abonnements & paiements", icon: Check }, { id: "statistics", label: "Statistiques", icon: FileBarChart2 }, { id: "communication", label: "Communication", icon: MessageCircle }, { id: "privacy", label: "Droits des patients", icon: LockKeyhole }, { id: "audit", label: "Journal d’audit", icon: ShieldCheck }, { id: "ayaba", label: "AYABA · Aide", icon: HelpCircle }, { id: "settings", label: "Paramètres", icon: Settings2 }] },
   ],
 };
 const roleNames: Record<Role, string> = { patient: "Patient", doctor: "Médecin", hospital: "Hôpital", admin: "Admin BTCsanté+" };
@@ -88,6 +86,7 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
   const [roleMenu, setRoleMenu] = useState(false);
   const [notificationMenu, setNotificationMenu] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [patientSections, setPatientSections] = useState<Record<string, boolean>>({});
   const [authOpen, setAuthOpen] = useState(false);
   const [authStage, setAuthStage] = useState<"login" | "register" | "access">("login");
   const [emergencyOpen, setEmergencyOpen] = useState(false);
@@ -107,7 +106,7 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
       const response = await fetch("/api/bootstrap", { cache: "no-store", headers: sessionHeaders() });
       const result = await response.json();
       if (response.status === 401) { setSessionToken(null); setData(null); setLoadError("AUTH_REQUIRED"); return; }
-      if (response.status === 402 && result.code === "SUBSCRIPTION_REQUIRED") { router.replace("/abonnement/paiement"); return; }
+      if (response.status === 402 && result.code === "SUBSCRIPTION_REQUIRED") { router.replace("/espace/abonnement"); return; }
       if (!response.ok) throw new Error(result.error || "Chargement impossible.");
       setData(result as BootstrapData);
       setLoadError("");
@@ -116,15 +115,38 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
   }, [router]);
 
   useEffect(() => {
+    // Restore a dashboard section after a reload; validity is checked against the role.
+    const section = window.location.hash.slice(1);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (/^[a-z-]+$/.test(section)) setPage(section);
     localStorage.removeItem("sante_offline_snapshot");
     if (localStorage.getItem("sante_large_text") === "true") document.documentElement.classList.add("large-text");
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     refresh();
     return undefined;
   }, [refresh]);
 
+  // Refresh only the signed-in user's notifications while the app is visible.
+  useEffect(() => {
+    if (!data?.user.id) return;
+    let cancelled = false;
+    const updateNotifications = async () => {
+      if (document.visibilityState !== "visible" || !navigator.onLine) return;
+      try {
+        const response = await fetch("/api/notifications", { cache: "no-store", headers: sessionHeaders() });
+        if (!response.ok) return;
+        const result = await response.json();
+        if (!cancelled && Array.isArray(result.notifications)) setData((current) => current ? { ...current, notifications: result.notifications } : current);
+      } catch { /* Keep the last in-app list until connectivity returns. */ }
+    };
+    const interval = window.setInterval(updateNotifications, 30_000);
+    document.addEventListener("visibilitychange", updateNotifications);
+    return () => { cancelled = true; window.clearInterval(interval); document.removeEventListener("visibilitychange", updateNotifications); };
+  }, [data?.user.id]);
+
   const go = useCallback((target: string) => {
     setPage(target); setMobileMenu(false); setNotificationMenu(false); setRoleMenu(false); setSearch("");
+    const group = Object.values(navigation).flat().find((item) => item.collapsible && item.items.some((entry) => entry.id === target));
+    if (group) setPatientSections((current) => ({ ...current, [group.title]: true }));
     window.history.replaceState(null, "", target === "overview" ? window.location.pathname : `#${target}`);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
@@ -135,7 +157,7 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
     const checkExpiry = () => {
       if (new Date(expiresAt).getTime() <= Date.now()) {
         setData(null);
-        router.replace("/abonnement/paiement");
+        router.replace("/espace/abonnement");
       }
     };
     checkExpiry();
@@ -176,10 +198,13 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
     </div>
   );
 
+  if (isLimitedProfessional(data.user.role) || data.user.role === "secretary") return <ProfessionalWorkspace data={data} act={act} logout={logout} />;
+
   const role = (data.user.role in navigation ? data.user.role : "patient") as Role;
   const groups = navigation[role];
   const validPage = groups.some((group) => group.items.some((item) => item.id === page)) ? page : "overview";
   const activeItem = groups.flatMap((group) => group.items).find((item) => item.id === validPage);
+  const activeNavigation = role === "patient" && ["prescriptions", "results", "history"].includes(validPage) ? "records" : validPage;
   const unread = data.notifications.filter((item) => !item.isRead).length;
   const professionalSubscription = data.professionalSubscription;
   const subscriptionDaysRemaining = professionalSubscription?.validUntil
@@ -198,20 +223,22 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
           <button className="mobile-close icon-button" onClick={() => setMobileMenu(false)} aria-label="Fermer le menu"><X size={19} /></button>
         </div>
         <div className="sidebar-scroll">
-          {groups.map((group) => (
+          {groups.filter((group) => !group.hidden).map((group) => (
             <div className="nav-group" key={group.title}>
-              <div className="nav-label">{group.title}</div>
-              {group.items.map((item) => {
+              {group.collapsible ? <button className="nav-item patient-group-toggle" type="button" aria-expanded={patientSections[group.title] ?? group.items.some((item) => item.id === activeNavigation)} onClick={() => setPatientSections((current) => ({ ...current, [group.title]: !(current[group.title] ?? group.items.some((item) => item.id === activeNavigation)) }))}>
+                {group.icon && <group.icon size={19} />}<span>{group.title}</span><ChevronDown size={16} className={(patientSections[group.title] ?? group.items.some((item) => item.id === activeNavigation)) ? "patient-group-chevron-open" : "patient-group-chevron"} />
+              </button> : <div className="nav-label">{group.title}</div>}
+              {(!group.collapsible || (patientSections[group.title] ?? group.items.some((item) => item.id === activeNavigation))) && group.items.map((item) => {
                 const Icon = item.icon;
                 const badge = item.id === "notifications" ? unread : item.id === "access" ? data.requests.filter((request) => request.status === "en attente").length : 0;
                 return (
                   <button
-                    className={`nav-item ${validPage === item.id ? "active" : ""}`}
+                    className={`nav-item ${activeNavigation === item.id ? "active" : ""}`}
                     key={item.id}
                     onClick={() => go(item.id)}
-                    aria-current={validPage === item.id ? "page" : undefined}
+                    aria-current={activeNavigation === item.id ? "page" : undefined}
                   >
-                    <Icon size={19} strokeWidth={validPage === item.id ? 2.25 : 1.9} />
+                    <Icon size={19} strokeWidth={activeNavigation === item.id ? 2.25 : 1.9} />
                     <span>{item.label}</span>
                     {badge > 0 && <PulseBadge className="nav-badge">{badge}</PulseBadge>}
                   </button>
@@ -268,7 +295,7 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
               {notificationMenu && (
                 <div className="popover notification-popover">
                   <div className="popover-head"><strong>Notifications</strong><span>{unread} non lue{unread > 1 ? "s" : ""}</span></div>
-                  {data.notifications.length ? [...data.notifications].reverse().slice(0, 4).map((item) => (
+                  {data.notifications.length ? data.notifications.slice(0, 4).map((item) => (
                     <button
                       className={`popover-notice ${!item.isRead ? "unread" : ""}`}
                       key={item.id}
@@ -280,6 +307,7 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
                   )) : (
                     <div className="popover-empty">Vous n’avez aucune notification.</div>
                   )}
+                  <PushNotificationControls />
                   {role === "patient" && <button className="popover-link" onClick={() => go("notifications")}>Voir toutes les notifications <ArrowRight size={15} /></button>}
                 </div>
               )}
@@ -319,11 +347,11 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
               {professionalSubscription.isTrial
                 ? `Votre essai gratuit se termine dans ${subscriptionDaysRemaining} jour${subscriptionDaysRemaining > 1 ? "s" : ""}.`
                 : `Votre abonnement se termine dans ${subscriptionDaysRemaining} jour${subscriptionDaysRemaining > 1 ? "s" : ""}.`}
-              <button className="text-link" onClick={() => router.push("/abonnement/paiement")}>Renouveler</button>
+              <button className="text-link" onClick={() => go("subscription")}>Renouveler</button>
             </div>
           )}
           <PageTransition>
-            {role === "patient" ? (validPage === "ayaba" ? <AyabaPage /> : <PatientPage page={validPage} {...screenProps} />) : role === "doctor" ? (validPage === "ayaba" ? <AyabaPage /> : <DoctorPage page={validPage} {...screenProps} />) : role === "hospital" ? (validPage === "ayaba" ? <AyabaPage /> : <HospitalPage page={validPage} {...screenProps} />) : (validPage === "ayaba" ? <AyabaPage /> : <AdminPage page={validPage} {...screenProps} />)}
+            {validPage === "subscription" && (role === "doctor" || role === "hospital") ? <SubscriptionPaymentPageClient initialPlan={role === "hospital" ? "professionnel" : "essentiel"} embedded /> : role === "patient" ? (validPage === "ayaba" ? <AyabaPage /> : <PatientPage page={validPage} {...screenProps} />) : role === "doctor" ? (validPage === "ayaba" ? <AyabaPage /> : <DoctorPage page={validPage} {...screenProps} />) : role === "hospital" ? (validPage === "ayaba" ? <AyabaPage /> : <HospitalPage page={validPage} {...screenProps} />) : (validPage === "ayaba" ? <AyabaPage /> : <AdminPage page={validPage} {...screenProps} />)}
           </PageTransition>
           <footer className="app-footer">
             <span>© {new Date().getFullYear()} BTCsanté+ Bénin. Tous droits réservés.</span>

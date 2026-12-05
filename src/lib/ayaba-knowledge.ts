@@ -43,7 +43,7 @@ const COMMON: AyabaTopic[] = [
     title: "Mon NPI",
     keywords: ["npi", "numero", "identifiant", "identification", "personnel", "sante", "carte"],
     answer:
-      "Votre NPI (Numéro Personnel d'Identification) est créé automatiquement à l'inscription, au format **SP-AAAA-XXXXXX** (par exemple SP-2026-988994). Il identifie votre profil de santé et figure sur votre espace et sur vos documents. Attention : un NPI **n'ouvre aucun dossier par lui-même**. Un professionnel qui connaît votre NPI doit encore obtenir votre accord pour consulter votre dossier.",
+      "Votre identifiant de santé interne BTCsanté+ (NPI) est créé automatiquement à l'inscription, au format **SP-AAAA-XXXXXX** (par exemple SP-2026-988994). Il identifie votre profil de santé sur la plateforme et figure sur votre espace et vos documents ; ce n’est pas le NPI national officiel. Attention : un NPI **n'ouvre aucun dossier par lui-même**. Un professionnel qui connaît votre NPI doit encore obtenir votre accord pour consulter votre dossier.",
     related: ["consentement", "donnees-securite"],
   },
   {
@@ -51,7 +51,7 @@ const COMMON: AyabaTopic[] = [
     title: "Créer un compte",
     keywords: ["creer", "compte", "inscription", "inscrire", "enregistrer", "nouveau", "ouvrir"],
     answer:
-      "Deux possibilités. En tant que patient, vous pouvez vous inscrire vous-même depuis la page « Inscription » : nom, email, téléphone et un mot de passe de 12 caractères minimum. Les comptes **médecin** et **établissement** ne s'ouvrent que par l'administration, après vérification de vos habilitations professionnelles.",
+      "Deux possibilités. En tant que patient, vous pouvez vous inscrire vous-même depuis la page « Inscription » : nom, email, téléphone et un mot de passe de 12 caractères minimum. Les comptes professionnels et établissements demandent une validation par l’administration. Les infirmiers, pharmaciens et sages-femmes ont un accès limité aux notifications ; le secrétariat gère uniquement les rendez-vous de son établissement.",
     related: ["mot-de-passe", "connexion-probleme"],
   },
   {
@@ -77,7 +77,7 @@ const COMMON: AyabaTopic[] = [
     title: "Mes données sont-elles protégées ?",
     keywords: ["donnees", "securite", "protege", "confidentiel", "prive", "rgpd", "apdp", "chiffre", "secret"],
     answer:
-      "Vos données de santé ne sont jamais publiques. Quatre protections : **1.** votre dossier n'est lisible que par vous, ou par un professionnel à qui vous avez accordé un accès nominatif ; **2.** chaque consultation de dossier est enregistrée dans un journal d'audit avec l'identité du professionnel ; **3.** les documents médicaux sont chiffrés (AES-256-GCM) ; **4.** vous pouvez révoquer un accès à tout moment, l'effet est immédiat. L'administration voit votre profil administratif, mais jamais le contenu médical.",
+      "La plateforme prévoit des contrôles d'accès et un journal pour les dossiers, et chiffre les fichiers médicaux. Vous pouvez gérer les autorisations dans « Confidentialité & droits ». Aucune mesure ne garantit à elle seule l'absence d'incident ; consultez la politique de confidentialité pour les limites et les précautions.",
     related: ["consentement", "journal-audit"],
   },
   {
@@ -85,7 +85,7 @@ const COMMON: AyabaTopic[] = [
     title: "Le journal d'audit",
     keywords: ["journal", "audit", "tracabilite", "trace", "historique", "qui", "consulte"],
     answer:
-      "Le journal d'audit consigne les actions sensibles : recherches de NPI, demandes d'accès, décisions, consultations de dossier, modifications (avec le nom du professionnel et le numéro de révision), connexions et changements de mot de passe. **Les refus d'accès y figurent aussi**, avec leur motif. Il est en ajout seul : l'application elle-même ne peut ni le modifier ni l'effacer.",
+      "Le journal d'audit consigne les actions sensibles : recherches de NPI, demandes d'accès, décisions, consultations de dossier, modifications (avec le nom du professionnel et le numéro de révision), connexions et changements de mot de passe. **Les refus d'accès y figurent aussi**, avec leur motif. Des droits de base de données en ajout seul sont prévus lorsque les rôles sont correctement configurés.",
     related: ["donnees-securite", "consentement"],
   },
   {
@@ -130,7 +130,7 @@ const PATIENT: AyabaTopic[] = [
     title: "Trouver un hôpital ou une pharmacie",
     keywords: ["trouver", "centre", "hopital", "pharmacie", "clinique", "annuaire", "carte", "proche", "autour"],
     answer:
-      "La page **« Trouver un centre »** répertorie les établissements et pharmacies du Bénin, filtrables par ville, type et recherche libre. Ces données proviennent d'OpenStreetMap (relevé de février 2025) : elles sont communautaires, donc **non garanties à jour** — appelez avant de vous déplacer. Les adresses postales et téléphones manquants sont indiqués « non renseignés » plutôt qu'inventés.",
+      "La page **« Trouver un centre »** et l'annuaire public proposent une liste non exhaustive de lieux de santé et de pharmacies, filtrable par recherche et type. Les données cartographiques proviennent notamment d'OpenStreetMap : elles sont incomplètes et **non garanties à jour** — vérifiez avant de vous déplacer. Les adresses postales et téléphones manquants sont indiqués « non renseignés » plutôt qu'inventés.",
     related: ["urgences", "rendez-vous"],
   },
   {
@@ -146,7 +146,7 @@ const PATIENT: AyabaTopic[] = [
     title: "Don de sang",
     keywords: ["don", "sang", "donner", "transfusion", "groupe", "sanguin"],
     answer:
-      "Dans **« Don de sang »**, choisissez un centre de collecte et une date pour signaler votre intention de donner. L'établissement voit votre proposition et vous contacte. Votre groupe sanguin, renseigné à l'inscription ou dans « Profil personnel », aide les établissements à anticiper leurs besoins.",
+      "Dans **« Don de sang »**, choisissez un centre de collecte et une date pour signaler votre intention de donner. Cette inscription ne confirme pas la disponibilité du centre : contactez-le pour vérifier les modalités. Votre groupe sanguin, renseigné à l'inscription ou dans « Profil personnel », aide les établissements à anticiper leurs besoins.",
     related: ["trouver-centre", "profil"],
   },
   {
@@ -154,7 +154,7 @@ const PATIENT: AyabaTopic[] = [
     title: "Modifier mon profil",
     keywords: ["profil", "modifier", "information", "telephone", "ville", "naissance", "groupe", "sanguin", "email"],
     answer:
-      "Dans **« Profil personnel »**, vous pouvez mettre à jour votre téléphone, votre ville, votre date de naissance et votre groupe sanguin. Votre **email sert d'identifiant de connexion** : un changement passe par l'administration pour éviter qu'un tiers ne détourne votre compte. Votre NPI, lui, ne change jamais.",
+      "Dans **« Profil personnel »**, vous pouvez mettre à jour votre téléphone, votre ville, votre date de naissance et votre groupe sanguin. Votre email sert d'identifiant de connexion. Vérifiez attentivement vos coordonnées avant de les modifier.",
     related: ["npi", "mot-de-passe"],
   },
   {
@@ -178,7 +178,7 @@ const PATIENT: AyabaTopic[] = [
     title: "Mes droits sur mes données",
     keywords: ["droit", "droits", "effacement", "rectification", "opposition", "supprimer", "anonymiser", "reclamation"],
     answer:
-      "Vous disposez des droits d'accès, de rectification, d'effacement et d'opposition. Ils s'exercent depuis **« Confidentialité & Droits »** : votre demande est enregistrée, l'administration vérifie votre identité, puis traite la demande. Une suppression complète n'est pas immédiate : les données médicales peuvent devoir être conservées pour votre suivi, mais elles sont anonymisées.",
+      "Vous disposez des droits d'accès, de rectification, d'effacement et d'opposition. Ils s'exercent depuis **« Confidentialité & Droits »** : votre demande est enregistrée, l'administration vérifie votre identité, puis traite la demande. Le traitement n'est pas immédiat et dépend de l'examen de votre demande et des obligations légales applicables.",
     related: ["donnees-securite", "journal-audit"],
   },
   {
@@ -198,7 +198,7 @@ const PROFESSIONAL: AyabaTopic[] = [
     title: "Rechercher un patient par NPI",
     keywords: ["rechercher", "recherche", "npi", "patient", "trouver", "identifier", "scanner", "qr"],
     answer:
-      "Le menu **« Rechercher un NPI »** accepte un NPI, un nom ou un téléphone. Vous obtenez toujours l'identité du patient (nom, NPI, ville, structure, statut), mais **le dossier ne s'ouvre que si le patient vous a accordé son consentement**. Trois états s'affichent : « Dossier ouvert », « Fiche seule », « Accès refusé ». Dans les deux derniers cas, le bouton « Demander l'accès au patient » envoie une demande motivée.",
+      "Le menu **« Rechercher un NPI »** accepte un NPI, un nom ou un téléphone. Si une identité est retrouvée, une fiche limitée peut s'afficher ; **le dossier ne s'ouvre que si le patient vous a accordé son consentement**. Trois états s'affichent : « Dossier ouvert », « Fiche seule », « Accès refusé ». Dans les deux derniers cas, le bouton « Demander l'accès au patient » envoie une demande motivée.",
     related: ["demande-acces", "consultation-dossier"],
   },
   {
@@ -238,7 +238,7 @@ const PROFESSIONAL: AyabaTopic[] = [
     title: "Rédiger une ordonnance",
     keywords: ["ordonnance", "prescription", "medicament", "traitement", "posologie", "interaction"],
     answer:
-      "Depuis **« Ordonnances »** ou après une consultation, vous composez l'ordonnance (médicament, dosage, fréquence, durée). La plateforme signale les **interactions médicamenteuses** connues et vous demande de les vérifier explicitement avant validation. L'ordonnance apparaît immédiatement dans l'espace du patient.",
+      "Depuis **« Ordonnances »** ou après une consultation, vous composez l'ordonnance (médicament, dosage, fréquence, durée). La plateforme peut signaler quelques interactions prédéfinies, mais cette liste est très incomplète : une absence d'alerte ne signifie pas qu'une association est sûre. Vérifiez chaque prescription avec vos références cliniques. L'ordonnance apparaît immédiatement dans l'espace du patient.",
     related: ["consultation-dossier", "agenda-medecin"],
   },
   {
@@ -266,7 +266,7 @@ const ADMIN: AyabaTopic[] = [
     title: "Rôles et permissions",
     keywords: ["role", "permission", "droit", "admin", "medecin", "hopital", "patient", "qui", "peut"],
     answer:
-      "Quatre rôles. **Patient** : son dossier et ses droits. **Médecin** : les patients qui l'ont autorisé nominativement. **Établissement** : les patients ayant autorisé la structure, plus ses stocks, services et finances. **Administration** : la gestion des comptes, établissements, demandes d'accès et statistiques — mais **jamais le contenu clinique**, elle reste au niveau « fiche seule ».",
+      "**Patient** : son dossier et ses droits. **Médecin** et **établissement** : dossiers soumis au consentement. **Administration** : gestion du réseau sans accès clinique. **Infirmier, pharmacien et sage-femme** : connexion et notifications uniquement. **Secrétariat** : rendez-vous de son établissement, sans dossier médical.",
     related: ["admin-creation-comptes", "admin-audit"],
   },
   {
@@ -274,7 +274,7 @@ const ADMIN: AyabaTopic[] = [
     title: "Valider les demandes d'accès",
     keywords: ["demande", "acces", "valider", "approuver", "refuser", "inscription", "professionnel", "ordre"],
     answer:
-      "Les demandes d'ouverture de compte arrivent dans **« Demandes d'accès »**. Vérifiez toujours l'identité et les habilitations avant d'approuver : numéro d'ordre professionnel, établissement de rattachement, cohérence du parcours. Une fois approuvée, la création du compte se fait dans « Utilisateurs ».",
+      "Les demandes d'ouverture de compte arrivent dans **« Demandes d'accès »**. Vérifiez toujours l'identité et les habilitations avant d'approuver : numéro d'ordre professionnel, établissement de rattachement, cohérence du parcours. L'approbation crée le compte et prépare l'envoi des identifiants temporaires ; si l'email n'est pas configuré, l'administration doit les transmettre de façon sécurisée.",
     related: ["admin-creation-comptes", "admin-audit"],
   },
   {
@@ -282,7 +282,7 @@ const ADMIN: AyabaTopic[] = [
     title: "Journal d'audit et incidents",
     keywords: ["audit", "journal", "incident", "securite", "fuite", "compromis", "verifier", "tracer"],
     answer:
-      "Le **« Journal d'audit »** enregistre recherches de NPI, demandes et décisions, consultations, refus d'accès, modifications et connexions. En cas de suspicion de compromission : désactivez le compte, révoquez ses sessions, changez les mots de passe concernés, puis relisez le journal pour établir la chronologie. Le journal est en ajout seul : même l'administration ne peut pas le réécrire.",
+      "Le **« Journal d'audit »** enregistre recherches de NPI, demandes et décisions, consultations, refus d'accès, modifications et connexions. En cas de suspicion de compromission : désactivez le compte, révoquez ses sessions, changez les mots de passe concernés, puis relisez le journal pour établir la chronologie. Des droits de base en ajout seul sont prévus si les rôles sont correctement configurés.",
     related: ["admin-roles", "donnees-securite"],
   },
   {
@@ -290,7 +290,7 @@ const ADMIN: AyabaTopic[] = [
     title: "Gérer les établissements",
     keywords: ["etablissement", "hopital", "clinique", "ajouter", "annuaire", "osm", "importer", "ville"],
     answer:
-      "**« Établissements »** liste les structures du réseau, avec recherche par nom ou ville et filtre par ville. Elles alimentent les sélecteurs de rendez-vous et de don de sang. Les données cartographiques viennent d'OpenStreetMap (relevé de février 2025, licence ODbL) : elles sont déclaratives, sans garantie d'activité. Un établissement doit exister **avant** de créer les comptes qui s'y rattachent.",
+      "**« Établissements »** liste les structures du réseau, avec recherche par nom ou ville et filtre par ville. Elles alimentent les sélecteurs de rendez-vous et de don de sang. L'annuaire public utilise notamment des données OpenStreetMap (licence ODbL), distinctes des établissements du réseau : elles sont incomplètes et sans garantie d'activité. Un établissement doit exister **avant** de créer les comptes qui s'y rattachent.",
     related: ["admin-creation-comptes", "admin-roles"],
   },
   {

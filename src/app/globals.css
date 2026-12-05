@@ -12794,3 +12794,42 @@ textarea:focus-visible {
     text-decoration: none;
   }
 }
+
+.push-consent {
+  position: fixed;
+  z-index: 1500;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 24px));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border-2);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 12px 40px #0f2a4330;
+}
+.push-consent p, .push-hint { margin: 4px 0 0; font-size: 12px; line-height: 1.45; color: var(--ink-2); }
+.push-control { max-width: 100%; }
+.push-control .btn { gap: 8px; min-height: 44px; white-space: normal; }
+.notification-popover .push-control { padding: 10px 14px; }
+@media (max-width: 600px) {
+  .push-consent { flex-wrap: wrap; }
+  .push-consent > div { flex: 1 1 calc(100% - 44px); }
+  .push-consent .btn { min-height: 44px; }
+  .classic-hero-buttons .push-control, .classic-hero-buttons .push-control .btn { width: 100%; }
+}
+
+/* Keep the connected account header usable on narrow screens. */
+@media (max-width: 800px) {
+  .topbar .top-search, .topbar .topbar-divider { display: none; }
+  .topbar-left { min-width: 0; }
+  .breadcrumb strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+.patient-group-toggle span { flex: 1; }
+.patient-group-chevron, .patient-group-chevron-open { transition: transform .18s ease; }
+.patient-group-chevron-open { transform: rotate(180deg); }

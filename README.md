@@ -21,6 +21,7 @@ npm run dev -- --hostname 0.0.0.0 --port 3000
 - `db:migrate` applique les migrations versionnées de `drizzle/`.
 - `db:bootstrap` crée **un seul** administrateur si la base est vide, avec mot de passe temporaire et changement obligatoire à la première connexion. Il refuse de s’exécuter sur une base déjà peuplée.
 - `db:bootstrap:admins` crée atomiquement **exactement trois** administrateurs sur une base vide, à partir de `ADMIN_ACCOUNTS_JSON`; il garde les inscriptions publiques fermées et impose un mot de passe personnel à chaque première connexion. Il refuse toute base qui contient déjà un compte.
+- `/annuaire` est le répertoire public des lieux et professionnels explicitement publiables ; voir [la documentation des sources et imports](docs/ANNUAIRE_SANTE.md). Les fiches ne créent pas de comptes ni de droits médicaux.
 - `db:import:health-facilities` importe les hôpitaux, centres et pharmacies cartographiés dans [OpenStreetMap via l’export HOT/HDX du Bénin](https://data.humdata.org/dataset/hotosm_ben_health_facilities). L’import est répétable et conserve l’identifiant OSM, la source, la date du relevé et la licence ODbL.
 - `db:import:hospitals -- --file=…` enregistre les hôpitaux et cliniques béninois réellement cartographiés dans OpenStreetMap dans la table `hospitals`, donc dans les sélecteurs d’établissement. Les intitulés génériques, les services internes et les doublons sont écartés ; aucune donnée n’est inventée (adresse et téléphone restent explicitement « non renseignés »).
 - `scripts/provision-db-roles.sql` crée les rôles PostgreSQL de production : `sante_migrator` (propriétaire du schéma) et `sante_app` (DML seulement, journal d’audit en ajout seul). À exécuter une fois avec un superutilisateur, après les migrations.
@@ -79,13 +80,9 @@ Les connexions professionnelles et administrateur reposent actuellement sur le m
 
 Un bouton flottant **AYABA** est présent sur toutes les pages — y compris le site public, avant même la création d’un compte — et une entrée de menu ouvre la page complète dans l’espace connecté.
 
-Sans compte, AYABA présente la plateforme et son fonctionnement (inscription, NPI, sécurité, droits, annuaire, urgences). Une question portant sur un dossier personnel renvoie vers la connexion au lieu de recevoir une réponse à côté du sujet.
+AYABA répond aux questions sur le fonctionnement de la plateforme à partir d'une base de connaissances locale (`src/lib/ayaba-knowledge.ts`), sans appel à un modèle externe. Elle ne consulte pas les dossiers personnels et ne pose pas de diagnostic médical. En cas d'urgence, appelez le 112.
 
-- Elle répond aux questions sur le fonctionnement de la plateforme : compte, NPI, rendez-vous, dossier, consentements, droits, journal d’audit, trousse de secours, plus les sujets propres aux professionnels et à l’administration.
-- Les réponses proviennent d’une base de connaissances interne (`src/lib/ayaba-knowledge.ts`) : **aucun appel à un modèle externe**, aucune donnée de santé n’est envoyée à un tiers.
-- Elle ne pose pas de diagnostic et renvoie vers le 112 en cas d’urgence.
-- La question posée n’est pas journalisée : seul l’identifiant du sujet reconnu est enregistré dans le journal d’audit.
-- Limite : 120 questions par heure et par compte.
+La question n'est pas enregistrée dans le journal d'audit : seul le sujet reconnu y figure pour les utilisateurs connectés. Les demandes sont soumises à une limite d'utilisation.
 
 ### Installation sur mobile (PWA)
 
@@ -125,3 +122,25 @@ node scripts/security-smoke.mjs
 ## Limites avant production réelle
 
 Cette application ne doit pas recevoir de données de santé réelles avant : validation APDP / loi 2017-20, vérification d’identité et des habilitations, intégration d’un prestataire de paiement réel, gestion de clés managée, sauvegardes testées, supervision, tests de charge et audit de sécurité indépendant.
+
+## Notifications dans l’application et Web Push
+
+Les notifications enregistrées restent consultables dans l’espace connecté. La liste est actualisée toutes les 30 secondes tant que l’application est visible. Les alertes push sont facultatives : après installation, un bouton demande l’autorisation du navigateur ; l’utilisateur peut aussi les activer ou les désactiver depuis l’accueil ou la cloche de notifications. Sur iPhone/iPad, installer d’abord l’application sur l’écran d’accueil. Les navigateurs peuvent refuser une demande de permission non déclenchée par un clic.
+
+Une installation sans compte ne reçoit que les annonces publiques explicitement diffusées par l’administration. Après connexion, l’appareil est associé au compte et peut recevoir des alertes même après déconnexion, jusqu’à désactivation sur cet appareil ou association à un autre compte. Sur un appareil partagé, désactivez les notifications avant de le céder. Une alerte personnelle ne contient ni nom ni contenu médical et renvoie vers l’espace connecté ; les détails nécessitent une session. L’administration ne doit jamais inclure de données privées dans une annonce publique, visible sur l’écran de tout appareil abonné.
+
+Pour activer Web Push :
+
+1. Générer une paire avec `npx web-push generate-vapid-keys`. Configurer `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` et `VAPID_SUBJECT` (`mailto:` ou URL HTTPS) dans le gestionnaire de secrets de l’environnement concerné. Ne pas exposer la clé privée ni la mettre dans Git. Garder les clés stables : leur remplacement impose une réinscription des appareils.
+2. Appliquer les migrations sur une base sauvegardée et validée. Prévoir des clés et une base isolées pour Preview ; ne pas utiliser la base de production dans les aperçus.
+3. Redéployer et tester le consentement et la réception sur les navigateurs et appareils ciblés. Sans ces variables, le bouton push est masqué et les notifications dans l’application continuent de fonctionner.
+
+La livraison push passe par les services des navigateurs et nécessite Internet. Elle est **sans garantie** : appareil hors ligne trop longtemps, permission révoquée, service indisponible ou limitation du fournisseur peuvent empêcher une livraison. L’application tente l’envoi après la réponse qui crée la notification, dans la limite de durée du serveur, et ne propose pas encore de file de reprise en cas d’échec. Les annonces vers de nombreux appareils peuvent donc être incomplètes. Les abonnements invalides sont supprimés quand le fournisseur renvoie 404 ou 410. Ne pas utiliser ces alertes pour des urgences médicales.
+
+### Demandes des professionnels
+
+Les médecins, établissements, infirmiers, pharmaciens et sages-femmes peuvent demander un accès avec e-mail et téléphone obligatoires. Après vérification et approbation, l’invitation est envoyée si le transport SMTP fonctionne ; sinon les identifiants temporaires sont présentés à l’administration pour transmission sécurisée. Un changement de mot de passe est obligatoire à la première connexion.
+
+Les comptes infirmier, pharmacien et sage-femme sont volontairement limités à la connexion et aux notifications : pas de dossier patient, ni de fonctions de prescription ou de soin. Ils ne sont pas assimilés aux comptes médecins ou établissements et ne disposent pas de leur essai d’abonnement. Les comptes médecins et établissements exigent un établissement déjà créé sur la plateforme.
+
+Les espaces professionnels et le rôle de secrétariat sont décrits dans [la documentation dédiée](docs/ESPACES_PROFESSIONNELS.md), notamment les permissions et la vérification des créneaux avant migration.

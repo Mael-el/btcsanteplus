@@ -26,3 +26,28 @@ self.addEventListener("fetch", (event) => {
     return (await cache.match(OFFLINE_URL)) || Response.error();
   }));
 });
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data?.json() || {}; } catch { /* keep a generic notification */ }
+  const title = typeof data.title === "string" ? data.title.slice(0, 100) : "BTCsanté+";
+  const body = typeof data.body === "string" ? data.body.slice(0, 300) : "Une notification est disponible.";
+  event.waitUntil(self.registration.showNotification(title, {
+    body,
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
+    data: { url: data.public === true ? "/" : "/espace" },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  // Destinations are selected locally, never supplied as arbitrary push URLs.
+  const path = event.notification.data?.url === "/" ? "/" : "/espace";
+  const destination = new URL(path, self.location.origin).href;
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {
+    const client = clients.find((item) => item.url === destination);
+    if (client) return client.focus();
+    return self.clients.openWindow(destination);
+  }));
+});

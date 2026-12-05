@@ -29,7 +29,7 @@ jobs:
         run: npm run lint
 
       - name: Vérification du cache PWA
-        run: npm run test:pwa
+        run: npm run test:pwa && npm run test:push
 
       - name: Audit des dépendances de production
         run: npm audit --omit=dev --audit-level=high
@@ -41,7 +41,7 @@ jobs:
         env:
           # Valeurs factices : le build ne doit dépendre d'aucun secret réel.
           DATABASE_URL: postgresql://user:pass@127.0.0.1:5432/sante
-          SESSION_SECRET: ci-placeholder-not-a-real-secret-000000000000
+          SESSION_SECRET: ci-placeholder-not-a-real-secret-000000000000000000
           DATA_ENCRYPTION_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
 
   migrations:
@@ -71,6 +71,9 @@ jobs:
 
       # Vérifie qu'une base vierge peut être amenée à l'état attendu uniquement
       # par des migrations versionnées — jamais par `drizzle-kit push`.
+      - name: Créer les rôles de test des droits d'accès
+        run: psql postgresql://postgres:postgres@127.0.0.1:5432/sante -v ON_ERROR_STOP=1 -c "CREATE ROLE sante_app; CREATE ROLE anon; CREATE ROLE authenticated;"
+
       - name: Appliquer les migrations
         run: npm run db:migrate
         env:
@@ -80,7 +83,52 @@ jobs:
       - name: Contrôler le schéma obtenu
         run: |
           psql postgresql://postgres:postgres@127.0.0.1:5432/sante -c "\dt" | tee /tmp/tables.txt
-          for table in users sessions care_consents medical_records audit_logs; do
+          for table in users sessions care_consents medical_records audit_logs push_subscriptions directory_professionals; do
             grep -q "$table" /tmp/tables.txt || { echo "Table manquante : $table"; exit 1; }
           done
           echo "Schéma complet."
+          psql postgresql://postgres:postgres@127.0.0.1:5432/sante -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.directory_professionals'::regclass) OR has_table_privilege('anon', 'public.directory_professionals', 'SELECT') OR has_table_privilege('authenticated', 'public.directory_professionals', 'SELECT') OR NOT has_table_privilege('sante_app', 'public.directory_professionals', 'SELECT') OR has_table_privilege('sante_app', 'public.directory_professionals', 'INSERT') OR has_table_privilege('sante_app', 'public.directory_professionals', 'UPDATE') OR has_table_privilege('sante_app', 'public.directory_professionals', 'DELETE') THEN RAISE EXCEPTION 'Protection de la table annuaire incorrecte'; END IF; END \$\$;"
+          psql postgresql://postgres:postgres@127.0.0.1:5432/sante -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.push_subscriptions'::regclass) OR has_table_privilege('anon', 'public.push_subscriptions', 'SELECT') OR has_table_privilege('authenticated', 'public.push_subscriptions', 'SELECT') OR NOT has_table_privilege('sante_app', 'public.push_subscriptions', 'SELECT') THEN RAISE EXCEPTION 'Protection de la table push incorrecte'; END IF; END \$\$;"
+
+  integration-professionnels:
+    name: Parcours et droits professionnels limités
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: sante_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/sante_test
+      MIGRATION_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/sante_test
+      TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/sante_test
+      TEST_BASE_URL: http://127.0.0.1:3000
+      ALLOW_ISOLATED_TEST_WRITES: "yes"
+      SESSION_SECRET: ci-placeholder-not-a-real-secret-000000000000000000
+      DATA_ENCRYPTION_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npm run db:migrate
+      - run: npm run build
+      - name: Démarrer l'application isolée et tester les droits
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3000 > /tmp/sante-test.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/api/health > /dev/null; then break; fi
+            sleep 1
+          done
+          npm run test:professional
+          npm run test:directory
+          npm run test:secretary
