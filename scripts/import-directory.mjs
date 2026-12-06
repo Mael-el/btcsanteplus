@@ -65,7 +65,7 @@ const connectionString = process.env.MIGRATION_DATABASE_URL || process.env.DATAB
 if (!connectionString) throw new Error('MIGRATION_DATABASE_URL ou DATABASE_URL requis');
 const target = new URL(connectionString);
 const local = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(target.hostname);
-if (!local && target.searchParams.get('sslmode') !== 'require' && process.env.PG_SSL !== 'true') throw new Error('Une base distante doit imposer TLS (sslmode=require).');
+if (!local && !['require', 'verify-full'].includes(target.searchParams.get('sslmode')) && process.env.PG_SSL !== 'true') throw new Error('Une base distante doit imposer TLS (sslmode=verify-full).');
 const client = new pg.Client({ connectionString, ssl: local ? undefined : { rejectUnauthorized: true, ...(process.env.PG_SSL_CA ? { ca: process.env.PG_SSL_CA } : {}) } }); await client.connect();
 try {
   await client.query('BEGIN');

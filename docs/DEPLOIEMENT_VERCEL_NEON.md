@@ -38,7 +38,7 @@ ni dans un ticket, ni dans le dépôt.
    rôle proposés. Activez **Pooled connection** pour copier l’URL poolée ; elle
    servira à `DATABASE_URL`. Désactivez **Pooled connection** pour copier l’URL
    directe ; elle servira aux migrations via `MIGRATION_DATABASE_URL`. Vérifiez
-   que les deux URL distantes utilisent TLS (`sslmode=require`). Gardez ces URL
+   que les deux URL distantes utilisent TLS (`sslmode=verify-full`). Gardez ces URL
    secrètes.
 
 3. **Générer les secrets de l’application** depuis une machine de confiance :
@@ -105,7 +105,7 @@ ni dans un ticket, ni dans le dépôt.
 
    | Variable | Valeur |
    |---|---|
-   | `DATABASE_URL` | URL poolée Neon de Production, avec `sslmode=require`, pour le rôle `sante_app` |
+   | `DATABASE_URL` | URL poolée Neon de Production, avec `sslmode=verify-full`, pour le rôle `sante_app` |
    | `SESSION_SECRET` | Secret aléatoire généré à l’étape 3 |
    | `DATA_ENCRYPTION_KEY` | Clé hexadécimale générée à l’étape 3 |
    | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | À ajouter seulement si l’envoi d’e-mails est activé |
@@ -158,7 +158,7 @@ Preview. Les valeurs Preview doivent provenir d’une branche Neon distincte.
 
 | Variable | Production | Preview | Notes |
 |---|---:|---:|---|
-| `DATABASE_URL` | Oui | Oui | URL **poolée** Neon (`-pooler`), avec `sslmode=require`. Compte applicatif à privilèges limités en production. |
+| `DATABASE_URL` | Oui | Oui | URL **poolée** Neon (`-pooler`), avec `sslmode=verify-full`. Compte applicatif à privilèges limités en production. |
 | `SESSION_SECRET` | Oui | Oui | Aléatoire, au moins 48 caractères, différent entre Production et Preview. |
 | `DATA_ENCRYPTION_KEY` | Oui | Oui | 64 caractères hexadécimaux. Sauvegarder la clé de Production hors de Vercel et la conserver stable : la changer rend les données déjà chiffrées illisibles. Clé distincte en Preview. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Si l’e-mail est activé | Facultatif | Secrets SMTP pour les invitations et les codes de récupération. |

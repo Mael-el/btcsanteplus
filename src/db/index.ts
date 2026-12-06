@@ -5,8 +5,8 @@ const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error("DATABASE_URL is required");
 const url = new URL(databaseUrl);
 const local = ["localhost", "127.0.0.1", "::1"].includes(url.hostname);
-if (!local && url.searchParams.get("sslmode") !== "require" && process.env.PG_SSL !== "true") {
-  throw new Error("A remote PostgreSQL connection must require TLS (sslmode=require)");
+if (!local && !["require", "verify-full"].includes(url.searchParams.get("sslmode") ?? "") && process.env.PG_SSL !== "true") {
+  throw new Error("A remote PostgreSQL connection must require TLS (sslmode=verify-full)");
 }
 
 const globalForDb = globalThis as typeof globalThis & { __santePool?: Pool };

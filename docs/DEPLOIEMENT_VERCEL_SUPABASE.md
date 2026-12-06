@@ -13,7 +13,7 @@ Dans le tableau de bord Supabase, ouvrez **Connect** et copiez la chaîne Postgr
 - `DATABASE_URL` : chaîne compatible avec le runtime Vercel et `pg`. Utilisez une option poolée lorsque l’endpoint direct n’est pas joignable depuis Vercel; choisissez le mode pooler adapté et validez-le avec `pg`/Drizzle avant production.
 - `MIGRATION_DATABASE_URL` : connexion directe ou mode session compatible avec les migrations Drizzle, configurée uniquement dans l’environnement d’administration/CI qui exécute les migrations. Ne l’ajoutez pas au runtime Vercel.
 
-Les connexions distantes doivent imposer TLS (`sslmode=require`). Le code refuse une URL distante sans TLS. Gardez le mot de passe de base dans le gestionnaire de secrets; ne le collez pas dans le dépôt, un ticket ou cette conversation. Ajoutez-le directement aux variables d’environnement Vercel ou à un fichier `.env.local` ignoré par Git.
+Les connexions distantes doivent imposer TLS (`sslmode=verify-full`). Le code accepte aussi les URL existantes en `sslmode=require`, mais `verify-full` explicite évite l’avertissement de `pg` et conserve la validation complète du certificat. Gardez le mot de passe de base dans le gestionnaire de secrets; ne le collez pas dans le dépôt, un ticket ou cette conversation. Ajoutez-le directement aux variables d’environnement Vercel ou à un fichier `.env.local` ignoré par Git.
 
 Aucune clé Supabase `anon`, `service_role` ou Edge Functions n’est nécessaire pour cette architecture. N’ajoutez pas de variable `NEXT_PUBLIC_*` contenant un secret.
 

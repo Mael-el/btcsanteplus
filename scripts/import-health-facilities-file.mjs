@@ -100,7 +100,7 @@ for (const feature of dataset.features) {
 
 const target = new URL(DATABASE_URL);
 const local = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(target.hostname);
-if (!local && target.searchParams.get("sslmode") !== "require" && process.env.PG_SSL !== "true") throw new Error("Une base distante doit imposer TLS (sslmode=require).");
+if (!local && !["require", "verify-full"].includes(target.searchParams.get("sslmode")) && process.env.PG_SSL !== "true") throw new Error("Une base distante doit imposer TLS (sslmode=verify-full).");
 const client = new pg.Client({ connectionString: DATABASE_URL, ssl: local ? undefined : { rejectUnauthorized: true, ...(process.env.PG_SSL_CA ? { ca: process.env.PG_SSL_CA } : {}) } });
 await client.connect();
 let started = false;
