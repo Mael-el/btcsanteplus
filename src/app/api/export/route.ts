@@ -1,9 +1,10 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { db } from "@/db";
 import { appointments, auditLogs, doctors, hospitals, medicalRecords, payments, prescriptions, users } from "@/db/schema";
 import { getSessionUser } from "@/lib/auth";
 import { hasCareConsent } from "@/lib/security";
+import { careHospitalId } from "@/lib/consents";
 import { hasActiveSubscription } from "@/lib/subscriptions";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +15,7 @@ const date = (value: Date) => new Intl.DateTimeFormat("fr-FR", { day: "2-digit",
 export async function GET(request: Request) {
   const current = await getSessionUser();
   if (!current) return Response.json({ error: "Connexion requise." }, { status: 401 });
-  if (!["patient", "doctor", "hospital", "admin"].includes(current.role)) return Response.json({ error: "Accès non autorisé pour ce compte." }, { status: 403 });
+  if (!["patient", "doctor", "hospital", "admin", "nurse"].includes(current.role)) return Response.json({ error: "Accès non autorisé pour ce compte." }, { status: 403 });
   if (["doctor", "hospital"].includes(current.role) && !(await hasActiveSubscription(current.id))) return Response.json({ error: "Un abonnement professionnel actif est requis.", code: "SUBSCRIPTION_REQUIRED" }, { status: 402 });
   const url = new URL(request.url);
   const kind = url.searchParams.get("type") || "dossier";
@@ -48,10 +49,12 @@ export async function GET(request: Request) {
 
   if (kind === "dossier") {
     const patientId = current.role === "patient" ? current.id : Number(url.searchParams.get("patientId"));
-    if (!Number.isInteger(patientId) || !["patient", "doctor", "hospital"].includes(current.role)) return Response.json({ error: "Accès refusé." }, { status: 403 });
+    if (!Number.isInteger(patientId) || !["patient", "doctor", "hospital", "nurse"].includes(current.role)) return Response.json({ error: "Accès refusé." }, { status: 403 });
     const [patient] = await db.select().from(users).where(eq(users.id, patientId)).limit(1);
     if (!patient || patient.role !== "patient") return Response.json({ error: "Patient introuvable." }, { status: 404 });
     if (!(await hasCareConsent(current, patientId))) return Response.json({ error: "Consentement requis pour cet export." }, { status: 403 });
+    const hospitalId = current.role === "patient" ? null : await careHospitalId(current);
+    if (current.role !== "patient" && !hospitalId) return Response.json({ error: "Établissement indisponible." }, { status: 403 });
     // A valid explicit care grant is sufficient, even without a booked appointment.
     if (current.role === "doctor") {
       const [doctor] = await db.select().from(doctors).where(eq(doctors.userId, current.id)).limit(1);
@@ -61,8 +64,8 @@ export async function GET(request: Request) {
     line(`Patient : ${patient.fullName}    NPI : ${patient.npi || "Non renseigne"}`);
     line(`Groupe sanguin : ${patient.bloodGroup || "Non renseigne"}    Ville : ${patient.city || "-"}`);
     line(`Edition du ${date(new Date())}`);
-    const records = await db.select().from(medicalRecords).where(eq(medicalRecords.patientId, patientId));
-    const scripts = await db.select().from(prescriptions).where(eq(prescriptions.patientId, patientId));
+    const records = await db.select().from(medicalRecords).where(and(eq(medicalRecords.patientId, patientId), hospitalId ? eq(medicalRecords.hospitalId, hospitalId) : undefined));
+    const scripts = await db.select().from(prescriptions).where(and(eq(prescriptions.patientId, patientId), hospitalId ? eq(prescriptions.hospitalId, hospitalId) : undefined));
     section("HISTORIQUE MEDICAL");
     for (const item of records.sort((a, b) => b.recordedAt.getTime() - a.recordedAt.getTime())) {
       line(`${date(item.recordedAt)} - ${item.title}`, 11, true);
@@ -79,9 +82,9 @@ export async function GET(request: Request) {
     if (!records.length && !scripts.length) line("Aucune information medicale enregistree.");
   } else if (kind === "prescription") {
     const [script] = await db.select().from(prescriptions).where(eq(prescriptions.id, Number(url.searchParams.get("id")))).limit(1);
-    if (!script || (current.role === "patient" && script.patientId !== current.id) || !["patient", "doctor", "hospital"].includes(current.role)) return Response.json({ error: "Ordonnance inaccessible." }, { status: 403 });
+    if (!script || (current.role === "patient" && script.patientId !== current.id) || !["patient", "doctor", "hospital", "nurse"].includes(current.role)) return Response.json({ error: "Ordonnance inaccessible." }, { status: 403 });
     if (!(await hasCareConsent(current, script.patientId))) return Response.json({ error: "Consentement requis pour cette ordonnance." }, { status: 403 });
-    if (current.role === "doctor") { const [doctor] = await db.select().from(doctors).where(eq(doctors.userId, current.id)).limit(1); if (!doctor || doctor.id !== script.doctorId) return Response.json({ error: "Accès refusé." }, { status: 403 }); }
+    if (["doctor", "nurse"].includes(current.role) && script.hospitalId !== await careHospitalId(current)) return Response.json({ error: "Accès refusé." }, { status: 403 });
     if (current.role === "hospital" && script.hospitalId !== current.hospitalId) return Response.json({ error: "Accès refusé." }, { status: 403 });
     const [patient] = await db.select().from(users).where(eq(users.id, script.patientId)).limit(1);
     const [doctor] = await db.select().from(doctors).where(eq(doctors.id, script.doctorId)).limit(1);
@@ -111,7 +114,7 @@ export async function GET(request: Request) {
     section("ETABLISSEMENTS");
     allHospitals.filter((item) => current.role === "admin" || item.id === current.hospitalId).forEach((item) => line(`${item.name} - ${item.city} - ${item.bedsOccupied}/${item.bedsTotal} lits occupes`));
     section("RENDEZ-VOUS RECENTS");
-    scopedAppointments.slice(-12).reverse().forEach((item) => line(`${date(item.scheduledAt)} - ${item.reason} - ${item.status}`));
+    scopedAppointments.slice(-12).reverse().forEach((item) => line(`${date(item.scheduledAt)} - Rendez-vous - ${item.status}`));
   } else return Response.json({ error: "Type d'export inconnu." }, { status: 400 });
 
   await db.insert(auditLogs).values({ userId: current.id, action: "Export PDF", resource: kind, details: "Document généré à la demande" });

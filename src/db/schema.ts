@@ -14,6 +14,8 @@ export const users = pgTable("users", {
   city: varchar("city", { length: 100 }).default("Cotonou"),
   hospitalId: integer("hospital_id").references(() => hospitals.id),
   isActive: boolean("is_active").notNull().default(true),
+  // Existing limited-role accounts must not acquire clinical permissions silently.
+  careAccessVerified: boolean("care_access_verified").notNull().default(false),
   mustChangePassword: boolean("must_change_password").notNull().default(true),
   privacyAcceptedAt: timestamp("privacy_accepted_at"),
   passwordChangedAt: timestamp("password_changed_at"),
@@ -329,6 +331,8 @@ export const medicalDocuments = pgTable("medical_documents", {
   id: serial("id").primaryKey(),
   patientId: integer("patient_id").notNull().references(() => users.id),
   doctorId: integer("doctor_id").references(() => doctors.id),
+  // Snapshot at creation. Historical documents remain unassigned until verified.
+  hospitalId: integer("hospital_id").references(() => hospitals.id),
   title: varchar("title", { length: 180 }).notNull(),
   category: varchar("category", { length: 40 }).notNull().default("analyse"),
   fileName: varchar("file_name", { length: 200 }).notNull(),
@@ -382,6 +386,21 @@ export const careConsents = pgTable("care_consents", {
   index("consent_doctor_expiry_idx").on(table.doctorId, table.expiresAt),
   index("consent_hospital_expiry_idx").on(table.hospitalId, table.expiresAt),
   check("care_consents_expiry_check", sql`${table.expiresAt} > ${table.createdAt}`),
+]);
+
+// Une prise en charge n'est pas une autorisation en soi : l'accès exige aussi
+// un consentement explicite, actif et révocable lié à cette ligne.
+export const hospitalAdmissions = pgTable("hospital_admissions", {
+  id: serial("id").primaryKey(),
+  patientId: integer("patient_id").notNull().references(() => users.id),
+  hospitalId: integer("hospital_id").notNull().references(() => hospitals.id),
+  consentId: integer("consent_id").notNull().unique().references(() => careConsents.id),
+  registeredBy: integer("registered_by").notNull().references(() => users.id),
+  admittedAt: timestamp("admitted_at").notNull().defaultNow(),
+  endedAt: timestamp("ended_at"),
+}, (table) => [
+  uniqueIndex("hospital_admissions_open_idx").on(table.hospitalId, table.patientId).where(sql`${table.endedAt} is null`),
+  index("hospital_admissions_patient_idx").on(table.patientId),
 ]);
 
 export const rateLimits = pgTable("rate_limits", {

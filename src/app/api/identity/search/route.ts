@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { accessRequests, appointments, auditLogs, doctors, hospitals, users } from "@/db/schema";
 import { getSessionUser, publicUser } from "@/lib/auth";
 import { hasCareConsent, withinRateLimit } from "@/lib/security";
+import { careHospitalId } from "@/lib/consents";
 import { hasActiveSubscription } from "@/lib/subscriptions";
 
 export const dynamic = "force-dynamic";
@@ -48,11 +49,16 @@ export async function GET(request: Request) {
     return Response.json({ error: "Recherche trop longue." }, { status: 400, headers: { "Cache-Control": "no-store" } });
   }
 
+  const professional = current.role === "doctor" || current.role === "hospital";
+  const hospitalId = professional ? await careHospitalId(current) : null;
+  if (professional && !hospitalId) return Response.json({ error: "Établissement rattaché indisponible." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  if (professional && !/^SP-[A-Z0-9-]+$/i.test(query)) return Response.json({ error: "Saisissez le NPI complet du patient pour cette recherche." }, { status: 400, headers: { "Cache-Control": "no-store" } });
+
   const like = `%${query.replace(/[%_\\]/g, (character) => `\\${character}`)}%`;
 
   const found = await db.select().from(users).where(and(
-    query.toUpperCase().includes("SP-") ? eq(users.role, "patient") : undefined,
-    or(ilike(users.npi, like), ilike(users.fullName, like), ilike(users.phone, like), ilike(users.email, like)),
+    professional || query.toUpperCase().includes("SP-") ? eq(users.role, "patient") : undefined,
+    professional ? eq(users.npi, query.toUpperCase()) : or(ilike(users.npi, like), ilike(users.fullName, like), ilike(users.phone, like), ilike(users.email, like)),
   )).limit(20);
 
   if (!found.length) {
@@ -115,7 +121,7 @@ export async function GET(request: Request) {
     }
 
     if (access === "dossier") {
-      const [appointmentCount] = await db.select({ count: sql<number>`count(*)::int` }).from(appointments).where(eq(appointments.patientId, target.id));
+      const [appointmentCount] = await db.select({ count: sql<number>`count(*)::int` }).from(appointments).where(and(eq(appointments.patientId, target.id), hospitalId ? eq(appointments.hospitalId, hospitalId) : undefined));
       dossier = {
         appointments: appointmentCount?.count ?? 0,
         // Le détail clinique reste servi par /api/patient/[id], qui revérifie le

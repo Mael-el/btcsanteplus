@@ -90,7 +90,6 @@ const DEFS: Record<string, { label: string; load: () => Promise<Record<string, u
       { header: "Référence", value: (row) => row.id },
       { header: "Patient", value: (row) => row.patientName },
       { header: "Établissement", value: (row) => row.hospitalName },
-      { header: "Prestation", value: (row) => row.title },
       { header: "Montant (FCFA)", value: (row) => row.amount },
       { header: "Statut", value: (row) => row.status },
       { header: "Moyen de paiement", value: (row) => row.provider },
@@ -118,7 +117,6 @@ const DEFS: Record<string, { label: string; load: () => Promise<Record<string, u
       { header: "Rôle", value: (row) => row.actorRole },
       { header: "Action", value: (row) => row.action },
       { header: "Ressource", value: (row) => row.resource },
-      { header: "Détails", value: (row) => row.details },
     ],
   },
   demandes: {
@@ -184,7 +182,6 @@ const DEFS: Record<string, { label: string; load: () => Promise<Record<string, u
       { header: "Référence", value: (row) => row.id },
       { header: "Patient", value: (row) => row.patientName },
       { header: "Médecin", value: (row) => row.doctorName },
-      { header: "Motif déclaré", value: (row) => row.purpose },
       { header: "Origine", value: (row) => row.source },
       { header: "Accordé le", value: (row) => dateTime(row.createdAt) },
       { header: "Expire le", value: (row) => dateTime(row.expiresAt) },

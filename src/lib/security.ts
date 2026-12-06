@@ -14,9 +14,9 @@ export function sameOrigin(request: Request) {
   } catch { return false; }
 }
 
-export async function withinRateLimit(request: Request, purpose: string, maxHits: number, windowSeconds: number, identity = "") {
+export async function withinRateLimit(request: Request, purpose: string, maxHits: number, windowSeconds: number, identity = "", scope: "ip" | "identity" = "ip") {
   const ip = request.headers.get("x-real-ip") || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  const key = createHash("sha256").update(`${purpose}|${ip}|${identity.toLowerCase()}`).digest("hex");
+  const key = createHash("sha256").update(`${purpose}|${scope === "identity" ? "all-ips" : ip}|${identity.toLowerCase()}`).digest("hex");
   const resetAt = new Date(Date.now() + windowSeconds * 1000);
   const [entry] = await db.insert(rateLimits).values({ key, hits: 1, resetAt }).onConflictDoUpdate({
     target: rateLimits.key,

@@ -93,7 +93,7 @@ export function IdentitySearch({ role, act, toast }: { role: string; act: Screen
         <div>
           <span className="page-eyebrow">IDENTIFICATION SÉCURISÉE</span>
           <h1>Rechercher une identité</h1>
-          <p>Retrouvez un patient par son NPI, son nom ou son téléphone, puis accédez à son dossier si le consentement de soins le permet.</p>
+          <p>{["doctor", "hospital"].includes(role) ? "Retrouvez un patient avec son NPI complet, puis demandez son autorisation pour accéder à son dossier." : "Retrouvez une identité par son NPI, son nom ou son téléphone."}</p>
         </div>
       </div>
 
@@ -104,7 +104,7 @@ export function IdentitySearch({ role, act, toast }: { role: string; act: Screen
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="NPI (SP-2026-XXXXXX), nom ou téléphone"
+              placeholder={["doctor", "hospital"].includes(role) ? "NPI complet du patient" : "NPI, nom ou téléphone"}
               aria-label="Rechercher une identité par NPI, nom ou téléphone"
             />
           </div>

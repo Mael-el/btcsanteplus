@@ -1,6 +1,6 @@
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { careConsents, doctors, users } from "@/db/schema";
+import { careConsents, doctors, hospitalAdmissions, hospitals, users } from "@/db/schema";
 
 /**
  * Permissions d'accès à un dossier médical.
@@ -27,11 +27,36 @@ export type ConsentPermissions = {
 
 const DENIED = (reason: string): ConsentPermissions => ({ view: false, modify: false, viewDocuments: false, consentId: null, reason });
 
+/** Rattachement vérifié côté serveur ; refus si compte ou établissement incohérent. */
+export async function careHospitalId(current: typeof users.$inferSelect): Promise<number | null> {
+  if (!["doctor", "hospital", "nurse"].includes(current.role) || !current.hospitalId) return null;
+  const [hospital] = await db.select({ active: hospitals.isActive }).from(hospitals).where(eq(hospitals.id, current.hospitalId)).limit(1);
+  if (!hospital?.active) return null;
+  if (current.role === "nurse" && !current.careAccessVerified) return null;
+  if (current.role === "doctor") {
+    const [doctor] = await db.select({ hospitalId: doctors.hospitalId, status: doctors.status }).from(doctors).where(eq(doctors.userId, current.id)).limit(1);
+    if (!doctor || doctor.status !== "actif" || doctor.hospitalId !== current.hospitalId) return null;
+  }
+  return current.hospitalId;
+}
+
+/** Admission active accompagnée de son accord d'établissement, jamais un simple NPI. */
+async function admissionGrant(hospitalId: number, patientId: number) {
+  const [result] = await db.select({ grant: careConsents }).from(hospitalAdmissions)
+    .innerJoin(careConsents, eq(hospitalAdmissions.consentId, careConsents.id))
+    .innerJoin(users, eq(users.id, hospitalAdmissions.patientId))
+    .where(and(eq(hospitalAdmissions.hospitalId, hospitalId), eq(hospitalAdmissions.patientId, patientId),
+      isNull(hospitalAdmissions.endedAt), eq(users.isActive, true), eq(users.mustChangePassword, false), eq(users.role, "patient"), eq(careConsents.hospitalId, hospitalId), eq(careConsents.patientId, patientId),
+      isNull(careConsents.doctorId), eq(careConsents.status, "accordé"), eq(careConsents.canView, true),
+      isNull(careConsents.revokedAt), gt(careConsents.expiresAt, new Date()))).limit(1);
+  return result?.grant ?? null;
+}
+
 /**
  * Permissions effectives du compte courant sur le dossier d'un patient.
  *
  * - patient : pleins droits sur son propre dossier ;
- * - médecin : uniquement les droits accordés nominativement, s'il est actif ;
+ * - médecin : admission autorisée obligatoire, et droits supplémentaires possibles via un accord nominatif valide ;
  * - établissement : droits accordés à l'établissement de rattachement ;
  * - administration : aucune donnée clinique (cadre légal : elle ne soigne pas).
  */
@@ -52,6 +77,10 @@ export async function consentPermissions(
   }
 
   if (current.role === "doctor") {
+    const hospitalId = await careHospitalId(current);
+    if (!hospitalId) return DENIED("Rattachement professionnel indisponible.");
+    const admission = await admissionGrant(hospitalId, patientId);
+    if (!admission) return DENIED("Aucune prise en charge autorisée et active dans votre établissement.");
     const [doctor] = await db.select({ id: doctors.id, status: doctors.status }).from(doctors)
       .where(eq(doctors.userId, current.id)).limit(1);
     if (!doctor) return DENIED("Aucun profil de médecin n'est associé à ce compte.");
@@ -60,36 +89,39 @@ export async function consentPermissions(
     const [grant] = await db.select().from(careConsents).where(and(
       eq(careConsents.patientId, patientId),
       eq(careConsents.doctorId, doctor.id),
+      eq(careConsents.hospitalId, hospitalId),
       eq(careConsents.status, "accordé"),
       isNull(careConsents.revokedAt),
       gt(careConsents.expiresAt, new Date()),
     )).limit(1);
 
-    if (!grant) return DENIED("Ce patient ne vous a pas accordé d'accès à son dossier.");
-    if (!grant.canView) return DENIED("Ce patient vous a accordé l'accès mais en a suspendu la consultation.");
+    // Les deux accords sont distincts et peuvent être retirés séparément.
+    const validIndividual = grant?.canView ? grant : null;
+    const modify = Boolean(validIndividual?.canModify || admission.canModify);
     return {
-      view: grant.canView,
-      modify: grant.canModify,
-      viewDocuments: grant.canViewDocuments,
-      consentId: grant.id,
-      reason: grant.canModify ? "Consultation et modification autorisées." : "Consultation seule : la modification n'est pas autorisée.",
+      view: true,
+      modify,
+      viewDocuments: Boolean(validIndividual?.canViewDocuments || admission.canViewDocuments),
+      consentId: validIndividual?.id ?? admission.id,
+      reason: modify ? "Consultation et modification autorisées." : "Consultation seule : la modification n'est pas autorisée.",
     };
   }
 
-  if (current.role === "hospital") {
-    if (!current.hospitalId) return DENIED("Aucun établissement n'est rattaché à ce compte.");
-    const [grant] = await db.select().from(careConsents).where(and(
-      eq(careConsents.patientId, patientId),
-      eq(careConsents.hospitalId, current.hospitalId),
-      eq(careConsents.status, "accordé"),
-      isNull(careConsents.revokedAt),
-      gt(careConsents.expiresAt, new Date()),
-    )).limit(1);
+  if (current.role === "nurse") {
+    const hospitalId = await careHospitalId(current);
+    if (!hospitalId) return DENIED("Aucun établissement actif ne vous est rattaché.");
+    const grant = await admissionGrant(hospitalId, patientId);
+    if (!grant) return DENIED("Aucune prise en charge et autorisation actives dans votre établissement.");
+    return { view: true, modify: false, viewDocuments: grant.canViewDocuments, consentId: grant.id, reason: "Consultation infirmière autorisée pour la prise en charge." };
+  }
 
-    if (!grant) return DENIED("Ce patient n'a pas accordé d'accès à votre établissement.");
-    if (!grant.canView) return DENIED("Ce patient a suspendu la consultation de son dossier par votre établissement.");
+  if (current.role === "hospital") {
+    const hospitalId = await careHospitalId(current);
+    if (!hospitalId) return DENIED("Établissement rattaché indisponible.");
+    const grant = await admissionGrant(hospitalId, patientId);
+    if (!grant) return DENIED("Aucune prise en charge autorisée et active dans cet établissement.");
     return {
-      view: grant.canView,
+      view: true,
       modify: grant.canModify,
       viewDocuments: grant.canViewDocuments,
       consentId: grant.id,

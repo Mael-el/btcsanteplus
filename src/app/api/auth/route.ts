@@ -1,11 +1,11 @@
 import { randomInt } from "node:crypto";
 import { compare, hash } from "bcryptjs";
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, gt, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { accessRequests, auditLogs, platformSettings, sessions, users } from "@/db/schema";
+import { accessRequests, auditLogs, passwordResets, platformSettings, sessions, users } from "@/db/schema";
 import { clearSession, createSignedToken, getSessionUser, publicUser, revokeAllSessions, revokeOtherSessions, setSession, verifySignedToken } from "@/lib/auth";
-import { RESET_TTL_MINUTES, consumeReset, findValidReset, issueResetCode } from "@/lib/password-reset";
+import { RESET_TTL_MINUTES, issueResetCode, resetDigest } from "@/lib/password-reset";
 import { passwordProblem, sameOrigin, withinRateLimit } from "@/lib/security";
 import { sendPasswordResetCode, sendSecurityAlert } from "@/lib/mailer";
 import { createNotifications } from "@/lib/push";
@@ -85,19 +85,26 @@ export async function POST(request: Request) {
       const code = String(body.code || "").trim();
       const newPassword = String(body.newPassword || "");
       const confirmPassword = String(body.confirmPassword || "");
-      if (!(await withinRateLimit(request, "reset-confirm", 8, 900, `${identifier.toLowerCase()}|${code}`))) return Response.json({ error: "Trop de tentatives. Réessayez dans 15 minutes." }, { status: 429 });
+      if (!(await withinRateLimit(request, "reset-confirm-ip", 30, 900))) return Response.json({ error: "Trop de tentatives. Réessayez dans 15 minutes." }, { status: 429 });
       if (!identifier || !code) return Response.json({ error: "Renseignez votre identifiant et le code reçu." }, { status: 400 });
       if (newPassword !== confirmPassword) return Response.json({ error: "Les deux mots de passe ne correspondent pas." }, { status: 400 });
       const [user] = await db.select().from(users).where(or(eq(users.email, identifier.toLowerCase()), eq(users.phone, identifier))).limit(1);
       if (!user || !user.isActive) return Response.json({ error: "Identifiant ou code invalide." }, { status: 400 });
+      if (!(await withinRateLimit(request, "reset-confirm-account", 8, 900, String(user.id), "identity"))) return Response.json({ error: "Trop de tentatives. Réessayez dans 15 minutes." }, { status: 429 });
       const weakness = passwordProblem(newPassword, { email: user.email, fullName: user.fullName });
       if (weakness) return Response.json({ error: weakness }, { status: 400 });
-      const record = await findValidReset(user.id, code);
-      if (!record) return Response.json({ error: "Ce code est invalide, déjà utilisé ou expiré." }, { status: 400 });
-      await db.update(users).set({ passwordHash: await hash(newPassword, 12), mustChangePassword: false, passwordChangedAt: new Date() }).where(eq(users.id, user.id));
-      await consumeReset(record.id);
-      await revokeAllSessions(user.id);
-      await db.insert(auditLogs).values({ userId: user.id, action: "Réinitialisation de mot de passe", resource: "Compte utilisateur", details: "Code à usage unique consommé, sessions révoquées" });
+      const passwordHash = await hash(newPassword, 12);
+      const used = await db.transaction(async (tx) => {
+        await tx.select({ id: users.id }).from(users).where(eq(users.id, user.id)).for("update");
+        const now = new Date();
+        const [claimed] = await tx.update(passwordResets).set({ usedAt: now }).where(and(eq(passwordResets.userId, user.id), eq(passwordResets.tokenHash, resetDigest(code)), isNull(passwordResets.usedAt), gt(passwordResets.expiresAt, now))).returning({ id: passwordResets.id });
+        if (!claimed) return false;
+        await tx.update(users).set({ passwordHash, mustChangePassword: false, passwordChangedAt: now }).where(eq(users.id, user.id));
+        await tx.update(sessions).set({ revokedAt: now }).where(and(eq(sessions.userId, user.id), isNull(sessions.revokedAt)));
+        await tx.insert(auditLogs).values({ userId: user.id, action: "Réinitialisation de mot de passe", resource: "Compte utilisateur", details: "Code à usage unique consommé, sessions révoquées" });
+        return true;
+      });
+      if (!used) return Response.json({ error: "Ce code est invalide, déjà utilisé ou expiré." }, { status: 400 });
       return Response.json({ message: "Votre mot de passe a été réinitialisé. Connectez-vous avec vos nouveaux identifiants." }, { headers: responseHeaders });
     }
 

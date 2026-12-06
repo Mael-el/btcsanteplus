@@ -25,7 +25,10 @@
     "test:professional": "node scripts/test-professional-access.mjs",
     "db:import:directory": "node scripts/import-directory.mjs",
     "test:directory": "node scripts/test-directory.mjs",
-    "test:secretary": "node scripts/test-secretary.mjs"
+    "test:secretary": "node scripts/test-secretary.mjs",
+    "test:admissions": "node scripts/test-admissions.mjs",
+    "test:hospital-isolation": "node scripts/test-hospital-isolation.mjs",
+    "test:password-reset-security": "node scripts/test-password-reset-security.mjs"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^5.3.0",
