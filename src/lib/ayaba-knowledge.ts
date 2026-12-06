@@ -362,6 +362,24 @@ export function looksPersonal(question: string) {
     && /(dossier|rendez|rdv|ordonnance|resultat|analyse|document|consultation|prescription|traitement|antecédent|antecedent)/.test(normalized);
 }
 
+export function isHealthQuestion(question: string) {
+  const normalized = normalizeQuestion(question);
+  return /\b(?:sante|medical|medecin|docteur|infirmier|pharmacien|pharmacie|sage femme|symptome|maladie|diagnostic|douleur|mal|fievre|touss\w*|vomis\w*|diarrhee|fatigue|vertige|essouffl\w*|respir\w*|saign\w*|grossesse|enceinte|medicament|traitement|posologie|dosage|dose|ordonnance|prescription|guerir|soigner|infection|allergie|examen|analyse|urgence|samu|112)\b/.test(normalized);
+}
+
+function containsSensitiveDetails(question: string) {
+  return /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(question)
+    || /\bSP-\d{4}-\d{6}\b/i.test(question)
+    || /\b(?:\+?229[ .-]?)?(?:\d[ .-]?){8,}\b/.test(question)
+    || /\b(?:mot de passe|password|code secret|code de verification|code de validation|otp)\b/i.test(question);
+}
+
+export function canUseGeminiForPlatformQuestion(question: string) {
+  const normalized = normalizeQuestion(question);
+  const isPlatformQuestion = /\b(?:btcsante|btc sante|plateforme|application|appli|site|compte|inscription|connexion|connecter|mot de passe|npi|annuaire|rendez vous|rdv|interface|espace|menu|page|parametre|fonctionnalite|bug|erreur)\b/.test(normalized);
+  return isPlatformQuestion && !isHealthQuestion(question) && !looksPersonal(question) && !containsSensitiveDetails(question);
+}
+
 /** Recherche parmi les seuls sujets accessibles sans compte. */
 export function findPublicTopics(question: string, limit = 3) {
   const topics = COMMON.filter((topic) => PUBLIC_TOPIC_IDS.has(topic.id));

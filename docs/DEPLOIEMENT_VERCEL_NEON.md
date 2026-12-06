@@ -109,7 +109,7 @@ ni dans un ticket, ni dans le dépôt.
    | `SESSION_SECRET` | Secret aléatoire généré à l’étape 3 |
    | `DATA_ENCRYPTION_KEY` | Clé hexadécimale générée à l’étape 3 |
    | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | À ajouter seulement si l’envoi d’e-mails est activé |
-   | `GEMINI_API_KEY`, `GEMINI_MODEL` | Facultatifs ; à configurer seulement si l’assistant externe est autorisé |
+   | `GEMINI_API_KEY`, `GEMINI_MODEL` | Facultatifs ; activent le secours Gemini d’AYABA pour des questions générales de plateforme et l’assistant santé après accord explicite |
 
    **N’ajoutez pas** `MIGRATION_DATABASE_URL` aux variables runtime Vercel : elle
    donne un accès privilégié et sert uniquement aux migrations depuis un
@@ -162,7 +162,7 @@ Preview. Les valeurs Preview doivent provenir d’une branche Neon distincte.
 | `SESSION_SECRET` | Oui | Oui | Aléatoire, au moins 48 caractères, différent entre Production et Preview. |
 | `DATA_ENCRYPTION_KEY` | Oui | Oui | 64 caractères hexadécimaux. Sauvegarder la clé de Production hors de Vercel et la conserver stable : la changer rend les données déjà chiffrées illisibles. Clé distincte en Preview. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Si l’e-mail est activé | Facultatif | Secrets SMTP pour les invitations et les codes de récupération. |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | Facultatif | Facultatif | Clé Google AI Studio, à configurer seulement si l’assistant externe est autorisé. Le texte des symptômes est transmis à Google uniquement après consentement explicite. |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Facultatif | Facultatif | Clé Google AI Studio. AYABA peut transmettre à Google les questions générales de plateforme non reconnues ; ne saisissez aucune information personnelle ou de santé. L’assistant santé ne transmet les symptômes qu’après consentement explicite. |
 
 Ne pas ajouter `ADMIN_INITIAL_PASSWORD` ni `ADMIN_ACCOUNTS_JSON` aux variables Vercel : l’amorçage se fait une seule fois depuis un environnement contrôlé. Ne pas ajouter `MIGRATION_DATABASE_URL` au runtime Vercel ; cette URL directe et privilégiée est réservée aux migrations lancées manuellement ou par une CI protégée.
 

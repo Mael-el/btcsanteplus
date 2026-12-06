@@ -44,7 +44,7 @@ export function PublicShortcuts() {
         AYABA
       </button>
 
-      <AyabaPanel open={ayabaOpen} onClose={() => setAyabaOpen(false)} visitor />
+      <AyabaPanel open={ayabaOpen} onClose={() => setAyabaOpen(false)} />
     </>
   );
 }

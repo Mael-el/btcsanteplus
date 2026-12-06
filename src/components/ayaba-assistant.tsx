@@ -8,13 +8,13 @@ import { sessionHeaders } from "@/lib/session-client";
  * AYABA — assistante de la plateforme, disponible dans tous les espaces.
  *
  * Deux modes de consultation : un panneau flottant, accessible depuis n'importe
- * quel écran, et une page complète pour les questions longues. Les réponses ne
- * sont jamais générées librement : elles proviennent de la base de connaissances
- * du dépôt, ce qui exclut d'inventer une règle de sécurité ou de consentement.
+ * quel écran, et une page complète pour les questions longues. Gemini complète
+ * les questions générales non reconnues ; les règles de sécurité et de consentement
+ * restent servies depuis la base de connaissances du dépôt.
  */
 
 type Topic = { id: string; title: string };
-type Message = { from: "ayaba" | "user"; text: string; related?: Topic[]; suggestions?: Topic[]; needsLogin?: boolean };
+type Message = { from: "ayaba" | "user"; text: string; related?: Topic[]; suggestions?: Topic[]; needsLogin?: boolean; notice?: string };
 
 /** Rendu minimal du gras `**texte**` et des retours à la ligne, sans innerHTML. */
 function RichText({ text }: { text: string }) {
@@ -38,12 +38,9 @@ function RichText({ text }: { text: string }) {
 export function AyabaPanel({
   open,
   onClose,
-  visitor = false,
 }: {
   open: boolean;
   onClose: () => void;
-  /** Visiteur non connecté : la base de connaissances commune reste accessible. */
-  visitor?: boolean;
 }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [topics, setTopics] = useState<Topic[]>([]);
@@ -98,6 +95,7 @@ export function AyabaPanel({
         text: result.answer,
         related: result.found ? result.related : result.suggestions,
         needsLogin: Boolean(result.needsLogin),
+        notice: result.notice,
       }]);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Réponse indisponible.");
@@ -114,7 +112,7 @@ export function AyabaPanel({
         <div className="ayaba-avatar"><Sparkles size={18} /></div>
         <div>
           <strong>AYABA</strong>
-          <span>{visitor ? "Assistante BTCsanté+ · fonctionnement de la plateforme" : "Assistante BTCsanté+ · réponses issues du guide de la plateforme"}</span>
+          <span>Assistante BTCsanté+ · aide sur la plateforme</span>
         </div>
         <button className="ayaba-close" onClick={onClose} aria-label="Fermer AYABA">✕</button>
       </header>
@@ -125,6 +123,7 @@ export function AyabaPanel({
             {message.from === "ayaba" && <div className="ayaba-bubble-avatar"><Bot size={14} /></div>}
             <div className="ayaba-bubble">
               <RichText text={message.text} />
+              {message.notice && <small>{message.notice}</small>}
               {message.needsLogin && (
                 <div className="ayaba-login-cta">
                   <a href="/connexion">Se connecter</a>
@@ -157,12 +156,10 @@ export function AyabaPanel({
           <Send size={15} />
         </button>
       </form>
-      {topics.length > 0 && messages.length <= 1 && (
-        <div className="ayaba-footer-note">
-          <BookOpen size={13} />
-          <span>AYABA ne remplace pas un soignant. En cas d&apos;urgence, appelez le 112.</span>
-        </div>
-      )}
+      <div className="ayaba-footer-note">
+        <BookOpen size={13} />
+        <span>Les questions générales non reconnues peuvent être envoyées à Gemini (Google). N&apos;incluez aucune donnée personnelle ou de santé. Les questions médicales restent dans l&apos;assistant santé ; urgence : 112.</span>
+      </div>
     </div>
   );
 }
@@ -195,7 +192,7 @@ export function AyabaPage() {
     try {
       const response = await fetch("/api/ayaba", { method: "POST", headers: sessionHeaders({ "Content-Type": "application/json" }), body: JSON.stringify({ question: clean }) });
       const result = await response.json();
-      setMessages((previous) => [...previous, { from: "ayaba", text: result.answer || "Réponse indisponible.", related: result.found ? result.related : result.suggestions }]);
+      setMessages((previous) => [...previous, { from: "ayaba", text: result.answer || "Réponse indisponible.", related: result.found ? result.related : result.suggestions, notice: result.notice }]);
     } catch {
       setMessages((previous) => [...previous, { from: "ayaba", text: "Je ne parviens pas à répondre pour le moment. Réessayez dans un instant." }]);
     } finally {
@@ -209,7 +206,7 @@ export function AyabaPage() {
         <div>
           <span className="page-eyebrow">ASSISTANTE DE LA PLATEFORME</span>
           <h1>AYABA</h1>
-          <p>Posez vos questions sur BTCsanté+ : compte, NPI, rendez-vous, dossier, consentements, droits. Réponses issues du guide officiel de la plateforme.</p>
+          <p>Posez vos questions sur le fonctionnement de BTCsanté+. Les questions générales non reconnues peuvent être envoyées à Gemini (Google). N&apos;incluez aucune donnée personnelle ou de santé.</p>
         </div>
       </div>
 
@@ -221,6 +218,7 @@ export function AyabaPage() {
                 {message.from === "ayaba" && <div className="ayaba-bubble-avatar"><Bot size={14} /></div>}
                 <div className="ayaba-bubble">
                   <RichText text={message.text} />
+                  {message.notice && <small>{message.notice}</small>}
                   {message.related && message.related.length > 0 && (
                     <div className="ayaba-chips">
                       {message.related.map((topic) => <button key={topic.id} onClick={() => ask(topic.title)}>{topic.title}</button>)}
@@ -235,6 +233,7 @@ export function AyabaPage() {
             <input value={input} onChange={(event) => setInput(event.target.value)} placeholder="Par exemple : comment révoquer l'accès d'un médecin ?" maxLength={500} aria-label="Votre question à AYABA" />
             <button className="btn btn-primary" disabled={loading || !input.trim()}>Envoyer<ArrowRight size={16} /></button>
           </form>
+          <p className="ayaba-topics-note">Les questions médicales restent dans l’assistant santé séparé. En cas d’urgence, appelez le 112.</p>
         </section>
 
         <aside className="card card-pad ayaba-page-topics">
