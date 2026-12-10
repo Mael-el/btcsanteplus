@@ -19,7 +19,7 @@
 .welcome > div > :nth-child(3) { animation-delay: .12s; }
 .welcome h1 { position: relative; display: inline-block; }
 .welcome h1::after { content: ""; position: absolute; left: 0; bottom: -7px; width: 62px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--brand), var(--edge-gold)); }
-.welcome > span { padding: 8px 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-xs); color: var(--ink-2); font-weight: 650; }
+.welcome > span { padding: 8px 14px; border: 1px solid var(--brand-soft-line); border-radius: 999px; background: var(--brand-soft); box-shadow: var(--shadow-xs); color: var(--ink); font-weight: 700; }
 .welcome > span svg { color: var(--brand); }
 .eyebrow { display: inline-flex; align-items: center; gap: 7px; }
 .eyebrow::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--edge-gold); animation: carePulse 3.2s ease-in-out infinite; }
@@ -58,6 +58,7 @@
   .links button:hover { padding-left: 8px; color: var(--brand); }
   .links button:hover > svg:last-child { transform: translateX(4px); }
 }
+:global(html[data-theme="dark"]) .card .primary { color: #051610; }
 @media (prefers-reduced-motion: reduce) {
   .welcome > div > *, .eyebrow::before, .feature::after { animation: none !important; }
   .card, .card::after, .feature, .links button, .icon, .primary, .primary svg, .link svg, .links button > svg:last-child { transition: none !important; }
