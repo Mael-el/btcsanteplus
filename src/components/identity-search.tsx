@@ -89,7 +89,7 @@ export function IdentitySearch({ role, act, toast }: { role: string; act: Screen
 
   return (
     <div>
-      <div className="page-heading">
+      <div className="page-heading" data-rise>
         <div>
           <span className="page-eyebrow">IDENTIFICATION SÉCURISÉE</span>
           <h1>Rechercher une identité</h1>
@@ -97,7 +97,7 @@ export function IdentitySearch({ role, act, toast }: { role: string; act: Screen
         </div>
       </div>
 
-      <section className="card card-pad">
+      <section className="card card-pad" data-rise>
         <form onSubmit={submit} className="identity-search-form">
           <div className="search-field">
             <Search size={18} />
@@ -130,7 +130,7 @@ export function IdentitySearch({ role, act, toast }: { role: string; act: Screen
         ) : (
           <div className="identity-results">
             {results.map((item) => (
-              <article className={`card identity-card identity-${item.access}`} key={item.id}>
+              <article className={`card identity-card identity-${item.access}`} key={item.id} data-rise>
                 <div className="identity-head">
                   <div className="list-icon mint">
                     {item.role === "doctor" ? <Stethoscope size={20} /> : item.role === "hospital" ? <Building2 size={20} /> : <UserRound size={20} />}

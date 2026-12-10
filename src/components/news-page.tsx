@@ -71,7 +71,7 @@ export function NewsPageClient() {
       </header>
 
       <main className="actualites-main">
-        <section className="actualites-hero">
+        <section className="actualites-hero" data-rise>
           <div className="actualites-hero-inner">
             <Link href="/" className="auth-back">
               <ArrowLeft size={15} /> Retour à l’accueil
@@ -88,7 +88,7 @@ export function NewsPageClient() {
         </section>
 
         <section className="actualites-content">
-          <div className="actualites-toolbar">
+          <div className="actualites-toolbar" data-rise>
             <div className="tabs">
               {categories.map(([key, label]) => (
                 <button
@@ -113,7 +113,7 @@ export function NewsPageClient() {
           <div className="news-cards-grid">
             {filtered.length ? (
               filtered.map((article) => (
-                <article className="news-full-card" key={article.id}>
+                <article className="news-full-card" key={article.id} data-rise>
                   <div className="news-full-head">
                     <span className={`type-tag ${article.categoryBadge}`}>
                       {article.category.toUpperCase()}

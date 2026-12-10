@@ -47,7 +47,7 @@ export const firstName = (name: string) => name.replace(/^Dr\.\s*/i, "").split("
 export const initials = (name: string) => name.replace(/^Dr\.\s*/i, "").split(" ").filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "S+";
 
 export function Avatar({ name, size = 40, tone = 0, className = "" }: { name: string; size?: number; tone?: number; className?: string }) {
-  const palette = ["#eff6ff|#2563eb", "#ecebfb|#7064b8", "#fcece7|#d4785b", "#e7f0fc|#4f83bd", "#fff1db|#bb8736"];
+  const palette = ["#eff7f1|#16865e", "#ecebfb|#7064b8", "#fcece7|#d4785b", "#e4f2e7|#1a7a58", "#fff1db|#bb8736"];
   const [backgroundColor, color] = palette[Math.abs(tone || name.length) % palette.length].split("|");
   return <span className={`avatar ${className}`} style={{ width: size, height: size, minWidth: size, fontSize: Math.max(11, size * 0.3), backgroundColor, color }}>{initials(name)}</span>;
 }
@@ -76,12 +76,12 @@ export function SectionHeading({ title, subtitle, action, onAction }: { title: s
 }
 
 export function PageHeading({ eyebrow, title, subtitle, action }: { eyebrow?: string; title: string; subtitle?: string; action?: ReactNode }) {
-  return <div className="page-heading"><div>{eyebrow && <span className="page-eyebrow">{eyebrow}</span>}<h1>{title}</h1>{subtitle && <p>{subtitle}</p>}</div>{action && <div className="page-heading-action">{action}</div>}</div>;
+  return <div className="page-heading" data-rise><div>{eyebrow && <span className="page-eyebrow">{eyebrow}</span>}<h1>{title}</h1>{subtitle && <p>{subtitle}</p>}</div>{action && <div className="page-heading-action">{action}</div>}</div>;
 }
 
 export function MetricCard({ icon: Icon, label, value, sub, tone = "mint", onClick }: { icon: LucideIcon; label: string; value: string | number; sub?: string; tone?: "mint" | "blue" | "purple" | "orange" | "rose"; onClick?: () => void }) {
   const content = <><div className={`metric-icon metric-${tone}`}><Icon size={20} strokeWidth={2} /></div><div className="metric-label">{label}</div><div className="metric-value">{value}</div>{sub && <div className="metric-sub">{sub}</div>}</>;
-  return onClick ? <button className="metric-card metric-clickable" onClick={onClick}>{content}</button> : <div className="metric-card">{content}</div>;
+  return onClick ? <button className="metric-card metric-clickable" data-rise onClick={onClick}>{content}</button> : <div className="metric-card" data-rise>{content}</div>;
 }
 
 export function EmptyState({ icon: Icon = ClipboardList, title, description, action, onAction }: { icon?: LucideIcon; title: string; description?: string; action?: string; onAction?: () => void }) {
@@ -93,7 +93,7 @@ export function DateTile({ value }: { value: string | Date }) {
   return <div className="date-tile"><strong>{new Intl.DateTimeFormat("fr-FR", { day: "2-digit" }).format(date)}</strong><span>{new Intl.DateTimeFormat("fr-FR", { month: "short" }).format(date).replace(".", "")}</span></div>;
 }
 
-export function MiniBars({ values, labels, color = "#2563eb", emptyLabel = "Aucune donnée sur la période" }: { values: number[]; labels: string[]; color?: string; emptyLabel?: string }) {
+export function MiniBars({ values, labels, color = "#16865e", emptyLabel = "Aucune donnée sur la période" }: { values: number[]; labels: string[]; color?: string; emptyLabel?: string }) {
   // Sans aucune valeur, six barres pleines laisseraient croire à une activité :
   // on affiche explicitement l'absence de donnée en conservant les mois.
   if (!values.some((value) => value > 0)) {

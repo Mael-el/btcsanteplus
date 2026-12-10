@@ -44,7 +44,7 @@ export function AdmissionPanel({ data, act, nurse }: Props) {
     finally { setBusy(false); }
   }
 
-  return <section className={styles.card}>
+  return <section className={styles.card} data-rise>
     <div className={styles.title}><div><p className={styles.eyebrow}>ACCUEIL DE L’ÉTABLISSEMENT</p><h2>Prise en charge des patients</h2><p>Retrouvez uniquement un compte existant à partir de son NPI complet.</p></div></div>
     <form className={styles.admissionForm} onSubmit={(event) => { void lookup(event); }}>
       <label>NPI complet du patient<input value={npi} onChange={(event) => { setNpi(event.target.value); setPatient(null); setCheckedIdentity(false); setCheckedConsent(false); }} placeholder="SP-..." maxLength={40} required /></label>
