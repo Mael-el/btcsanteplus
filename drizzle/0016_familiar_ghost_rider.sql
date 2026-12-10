@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "care_access_verified" boolean DEFAULT false NOT NULL;

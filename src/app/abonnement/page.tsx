@@ -37,7 +37,7 @@ export default async function AbonnementPage() {
 
     <section className={styles.hero}>
       <div className={styles.heroInner}>
-        <div className={styles.heroCopy}>
+        <div className={styles.heroCopy} data-rise>
           <Link href="/" className={styles.backLink}><ArrowLeft size={15} /> Retour à l’accueil</Link>
           <p className={styles.eyebrow}><span /> LES OFFRES BTCSANTÉ+</p>
           <h1>Plus de temps pour <span>prendre soin.</span></h1>
@@ -45,7 +45,7 @@ export default async function AbonnementPage() {
           <div className={styles.heroActions}><a className={styles.primaryButton} href="#offres">Voir les offres <ArrowRight size={17} /></a><a className={styles.textLink} href="#fonctionnement">Comment ça marche ?</a></div>
           <div className={styles.heroNotes}><span><CheckCircle2 size={16} /> Patients : accès gratuit</span><span><Smartphone size={16} /> Paiement Mobile Money</span></div>
         </div>
-        <aside className={styles.trialCard} aria-label="Essai professionnel">
+        <aside className={styles.trialCard} aria-label="Essai professionnel" data-rise="right">
           <div className={styles.cardTop}><span className={styles.trialIcon}><Sparkles size={21} /></span><span className={styles.cardTag}>POUR BIEN COMMENCER</span></div>
           <div className={styles.trialNumber}>30 <span>jours</span></div>
           <h2>pour découvrir BTCsanté+</h2>
@@ -56,9 +56,9 @@ export default async function AbonnementPage() {
     </section>
 
     <section className={styles.plansSection} id="offres">
-      <div className={styles.sectionHeader}><div><p className={styles.sectionEyebrow}>DES OFFRES QUI VOUS RESSEMBLENT</p><h2>Choisissez votre formule.</h2><p>Un tarif clair pour 30 jours. Les patients n’ont pas besoin d’abonnement.</p></div><span className={styles.sectionBadge}><Clock3 size={15} /> 30 jours par période</span></div>
+      <div className={styles.sectionHeader} data-rise><div><p className={styles.sectionEyebrow}>DES OFFRES QUI VOUS RESSEMBLENT</p><h2>Choisissez votre formule.</h2><p>Un tarif clair pour 30 jours. Les patients n’ont pas besoin d’abonnement.</p></div><span className={styles.sectionBadge}><Clock3 size={15} /> 30 jours par période</span></div>
       <div className={styles.planGrid}>
-        {plans.map((plan) => <article className={`${styles.planCard} ${plan.featured ? styles.featured : ""}`} key={plan.id}>
+        {plans.map((plan) => <article className={`${styles.planCard} ${plan.featured ? styles.featured : ""}`} key={plan.id} data-rise>
           <div className={styles.planTop}><span className={styles.planIcon}><plan.icon size={21} /></span><span className={styles.audience}>{plan.audience}</span></div>
           <h3>{plan.name}</h3><p className={styles.planDescription}>{plan.description}</p>
           <p className={styles.price}><strong>{plan.price}</strong><span>FCFA <small>/ 30 jours</small></span></p>
@@ -70,12 +70,12 @@ export default async function AbonnementPage() {
     </section>
 
     <section className={styles.howSection} id="fonctionnement">
-      <div className={styles.howInner}><div className={styles.howIntro}><p className={styles.sectionEyebrow}>SIMPLE COMME BONJOUR</p><h2>Trois étapes,<br />et c’est parti.</h2><p>Pas de carte bancaire à saisir. Vous effectuez votre transfert, puis notre équipe le vérifie.</p></div>
-        <div className={styles.steps}>{steps.map((step) => <article key={step.number}><span>{step.number}</span><div><h3>{step.title}</h3><p>{step.description}</p></div></article>)}</div>
+      <div className={styles.howInner}><div className={styles.howIntro} data-rise><p className={styles.sectionEyebrow}>SIMPLE COMME BONJOUR</p><h2>Trois étapes,<br />et c’est parti.</h2><p>Pas de carte bancaire à saisir. Vous effectuez votre transfert, puis notre équipe le vérifie.</p></div>
+        <div className={styles.steps} data-rise>{steps.map((step) => <article key={step.number}><span>{step.number}</span><div><h3>{step.title}</h3><p>{step.description}</p></div></article>)}</div>
       </div>
     </section>
 
-    <section className={styles.faqSection}><div className={styles.faqHeading}><p className={styles.sectionEyebrow}>UNE QUESTION ?</p><h2>On vous répond.</h2><p>Besoin d’aide ? <Link href="/contact">Contactez notre équipe <ArrowRight size={14} /></Link></p></div><div className={styles.faqList}>
+    <section className={styles.faqSection}><div className={styles.faqHeading} data-rise><p className={styles.sectionEyebrow}>UNE QUESTION ?</p><h2>On vous répond.</h2><p>Besoin d’aide ? <Link href="/contact">Contactez notre équipe <ArrowRight size={14} /></Link></p></div><div className={styles.faqList}>
       <details><summary>Comment commence l’essai gratuit ?</summary><p>Après vérification et approbation de la demande d’un médecin ou d’un établissement, un essai gratuit de 30 jours commence. À la fin, un abonnement actif est nécessaire pour continuer.</p></details>
       <details><summary>Le paiement est-il automatique ?</summary><p>Non. Vous effectuez le transfert depuis votre téléphone, puis vous nous transmettez sa référence. L’administration vérifie le paiement avant d’activer l’abonnement.</p></details>
       <details><summary>Que se passe-t-il si je paie avant la fin de ma période ?</summary><p>Après validation, les 30 jours payés s’ajoutent à la fin de votre essai ou de votre abonnement actif.</p></details>

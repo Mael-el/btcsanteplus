@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
+import { getSessionUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,10 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const startedAt = Date.now();
   const deep = new URL(request.url).searchParams.get("deep") === "1";
+  if (deep) {
+    const current = await getSessionUser();
+    if (!current || current.role !== "admin") return Response.json({ error: "Accès réservé à l’administration." }, { status: current ? 403 : 401, headers: { "Cache-Control": "no-store" } });
+  }
 
   try {
     await db.execute(sql`select 1`);

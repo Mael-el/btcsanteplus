@@ -13,7 +13,7 @@ export default function ContactPage() {
     <main className="contact-page">
       <div className="contact-container">
         <Link href="/" className="legal-back"><ArrowLeft size={17} />Retour à l’accueil</Link>
-        <section className="contact-card">
+        <section className="contact-card" data-rise>
           <Image
             src="/images/btcsante-plus-mark.svg"
             alt=""

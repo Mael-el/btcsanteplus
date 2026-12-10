@@ -1,6 +1,6 @@
 export type Role = "patient" | "doctor" | "hospital" | "admin";
 
-export type UserView = { id: number; fullName: string; email: string; phone: string | null; role: string; npi: string | null; bloodGroup: string | null; birthDate: string | null; city: string | null; hospitalId: number | null; isActive: boolean; mustChangePassword: boolean; createdAt: string };
+export type UserView = { id: number; fullName: string; email: string; phone: string | null; role: string; npi: string | null; bloodGroup: string | null; birthDate: string | null; city: string | null; hospitalId: number | null; careAccessVerified: boolean; isActive: boolean; mustChangePassword: boolean; createdAt: string };
 export type Hospital = { id: number; name: string; shortName: string; city: string; address: string; phone: string; type: string; latitude: number; longitude: number; bedsTotal: number; bedsOccupied: number; isActive: boolean };
 export type Pharmacy = { id: number; name: string; city: string; address: string; phone: string; latitude: number; longitude: number; hours: string };
 export type HealthFacilityListing = { id: number; sourceId: string; name: string | null; kind: "facility" | "pharmacy"; category: string; city: string | null; locality: string | null; address: string | null; phone: string | null; openingHours: string | null; latitude: number | null; longitude: number | null; sourceName: string; sourceUrl: string; sourceLicense: string; sourceSnapshotDate: string };
@@ -36,7 +36,10 @@ export type PrivacyRequest = { id: number; patientId: number; type: string; mess
 
 export type SecretaryAppointment = { id: number; scheduledAt: string; status: string; patientName: string; npi: string | null; doctorName: string };
 
+export type HospitalAdmission = { id: number; patientId: number; patientName: string; npi: string | null; admittedAt: string };
+
 export type BootstrapData = {
+  admissions?: HospitalAdmission[];
   secretaryAppointments?: SecretaryAppointment[];
   secretaryHospital?: string;
   serverTime: string;

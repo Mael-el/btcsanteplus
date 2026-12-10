@@ -33,3 +33,75 @@
 .home button:focus-visible, .dossierNav button:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 @media (max-width: 850px) { .layout { grid-template-columns: 1fr; }.welcome > span { display: none; } }
 @media (max-width: 480px) { .sectionHead { flex-direction: column; }.actions { align-items: stretch; flex-direction: column; }.lightLink { align-self: flex-start; }.dossierNav { gap: 3px; }.dossierNav button { padding-inline: 9px; font-size: 12px; } }
+
+/* Accent commun : signature vert forêt/doré de l'accueil, entrées vivantes et retours tactiles. */
+@keyframes patRise {
+  from { opacity: .25; transform: translate3d(0, 18px, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes patOrbit {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(8deg) scale(1.04); }
+}
+@keyframes patPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(228,173,56,.35); }
+  50% { box-shadow: 0 0 0 6px rgba(228,173,56,0); }
+}
+.welcome { position: relative; }
+.welcome > div > * { animation: patRise .55s cubic-bezier(.16,1,.3,1) backwards; }
+.welcome > div > :nth-child(2) { animation-delay: .06s; }
+.welcome > div > :nth-child(3) { animation-delay: .12s; }
+.welcome h1 { position: relative; display: inline-block; }
+.welcome h1::after { content: ""; position: absolute; left: 0; bottom: -6px; width: 62px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--brand), var(--edge-gold)); }
+.welcome > span { padding: 8px 14px; border: 1px solid var(--brand-soft-line); border-radius: 999px; background: var(--brand-soft); box-shadow: var(--shadow-xs); color: var(--ink); font-weight: 700; }
+.welcome > span svg { color: var(--brand); }
+.eyebrow { display: inline-flex; align-items: center; gap: 7px; }
+.eyebrow::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--edge-gold); animation: patPulse 3.2s ease-in-out infinite; }
+.appointmentCard {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(168,230,198,.2);
+  background:
+    radial-gradient(120% 100% at 100% 0%, rgba(228,173,56,.20) 0%, transparent 55%),
+    linear-gradient(145deg, #092018 0%, #0d3d31 68%, #124839 100%);
+  color: #fff;
+  box-shadow: 0 22px 46px -22px rgba(9,32,24,.45);
+}
+.appointmentCard::after { content: ""; position: absolute; right: -64px; top: -64px; width: 170px; height: 170px; border-radius: 50%; border: 1px solid rgba(228,173,56,.22); box-shadow: 0 0 0 26px rgba(168,230,198,.04); animation: patOrbit 12s ease-in-out infinite; pointer-events: none; }
+.appointmentCard > * { position: relative; z-index: 1; }
+.appointmentCard .cardHead { color: #a8e6c6; }
+.appointmentCard .icon { background: rgba(168,230,198,.16); color: #a8e6c6; }
+.appointmentCard h2 { color: #fff; }
+.appointmentCard .appointmentDetails > div > strong { color: #fff; }
+.appointmentCard .appointmentDetails > div > span { color: #cfe4d8; }
+.appointmentCard .appointmentDetails p,
+.appointmentCard .empty { color: #cfe4d8; }
+.appointmentCard .primary { background: #16865e; border: 1px solid rgba(168,230,198,.3); color: #fff; }
+.appointmentCard .primary:hover { background: #1a9b6d; }
+.appointmentCard .lightLink { color: #a8e6c6; }
+.card { position: relative; overflow: hidden; }
+.card::after { content: ""; position: absolute; right: -64px; bottom: -64px; width: 130px; height: 130px; border-radius: 50%; border: 1px solid var(--brand-soft-line); transition: transform .5s cubic-bezier(.16,1,.3,1); pointer-events: none; }
+.dossierNav button { transition: transform .18s ease, background .18s ease, color .18s ease, box-shadow .18s ease; }
+.dossierNav button.dossierActive { box-shadow: inset 0 -2px 0 var(--edge-gold); }
+.icon, .updateIcon { transition: transform .25s cubic-bezier(.16,1,.3,1); }
+.primary { transition: transform .18s cubic-bezier(.16,1,.3,1), background .18s ease, box-shadow .2s ease; }
+.primary svg, .update > svg, .shortcuts button svg:last-child, .emergency > svg:last-child { transition: transform .2s cubic-bezier(.16,1,.3,1); }
+.emergency { transition: transform .2s cubic-bezier(.16,1,.3,1), border-color .2s ease, box-shadow .2s ease; }
+@media (hover: hover) and (pointer: fine) {
+  .card, .appointmentCard, .privacyCard { transition: border-color .25s ease, box-shadow .25s ease, transform .25s cubic-bezier(.16,1,.3,1); }
+  .card:hover, .appointmentCard:hover { transform: translateY(-3px); border-color: var(--brand-soft-line); box-shadow: var(--shadow-lg); }
+  .card:hover::after { transform: scale(1.85); }
+  .card:hover .icon, .appointmentCard:hover .icon, .update:hover .updateIcon { transform: rotate(-6deg) scale(1.08); }
+  .primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px -8px rgba(22,134,94,.55); }
+  .primary:hover svg { transform: translateX(3px); }
+  .shortcuts button, .update { transition: color .2s ease, background .2s ease, padding-left .2s ease; }
+  .shortcuts button:hover { padding-left: 8px; }
+  .shortcuts button:hover svg:last-child, .update:hover > svg, .emergency:hover > svg:last-child { transform: translateX(4px); }
+  .emergency:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--danger) 35%, var(--border)); box-shadow: var(--shadow); }
+}
+:global(html[data-theme="dark"]) .card .primary { color: #051610; }
+@media (prefers-reduced-motion: reduce) {
+  .welcome > div > *, .eyebrow::before, .appointmentCard::after { animation: none !important; }
+  .card, .card::after, .appointmentCard, .privacyCard, .dossierNav button, .shortcuts button, .update, .icon, .updateIcon, .primary, .primary svg, .update > svg, .shortcuts button svg:last-child, .emergency, .emergency > svg:last-child { transition: none !important; }
+  .card:hover, .appointmentCard:hover, .shortcuts button:hover, .primary:hover, .emergency:hover, .card:hover .icon, .appointmentCard:hover .icon, .update:hover .updateIcon, .shortcuts button:hover svg:last-child, .update:hover > svg, .emergency:hover > svg:last-child, .primary:hover svg { padding-left: 0; transform: none !important; }
+}

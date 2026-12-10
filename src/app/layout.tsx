@@ -7,6 +7,7 @@ import "@fontsource-variable/plus-jakarta-sans";
 import "./globals.css";
 import { SiteShortcuts } from "@/components/public-shortcuts";
 import { PwaProvider } from "@/components/pwa";
+import { ScrollReveal } from "@/components/scroll-reveal";
 
 export const metadata: Metadata = {
   title: "BTCsanté+ — Votre santé, connectée",
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "BTCsanté+", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { themeColor: "#0f2a43", width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#0d3d31", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
@@ -34,6 +35,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {/* AYABA et le choix du thème restent accessibles partout, y compris
             avant la création d'un compte. */}
         <SiteShortcuts />
+        {/* Révélations et filet de progression partagés par toutes les pages. */}
+        <ScrollReveal />
         </PwaProvider>
       </body>
     </html>

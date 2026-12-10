@@ -51,7 +51,7 @@ const COMMON: AyabaTopic[] = [
     title: "Créer un compte",
     keywords: ["creer", "compte", "inscription", "inscrire", "enregistrer", "nouveau", "ouvrir"],
     answer:
-      "Deux possibilités. En tant que patient, vous pouvez vous inscrire vous-même depuis la page « Inscription » : nom, email, téléphone et un mot de passe de 12 caractères minimum. Les comptes professionnels et établissements demandent une validation par l’administration. Les infirmiers, pharmaciens et sages-femmes ont un accès limité aux notifications ; le secrétariat gère uniquement les rendez-vous de son établissement.",
+      "Deux possibilités. En tant que patient, vous pouvez vous inscrire vous-même depuis la page « Inscription » : nom, email, téléphone et un mot de passe de 12 caractères minimum. Les comptes professionnels et établissements demandent une validation par l’administration. Les pharmaciens et sages-femmes ont un accès limité aux notifications. Le secrétariat gère l’accueil et les rendez-vous sans dossier médical. Un infirmier rattaché peut consulter les dossiers autorisés de son établissement en lecture seule.",
     related: ["mot-de-passe", "connexion-probleme"],
   },
   {
@@ -266,7 +266,7 @@ const ADMIN: AyabaTopic[] = [
     title: "Rôles et permissions",
     keywords: ["role", "permission", "droit", "admin", "medecin", "hopital", "patient", "qui", "peut"],
     answer:
-      "**Patient** : son dossier et ses droits. **Médecin** et **établissement** : dossiers soumis au consentement. **Administration** : gestion du réseau sans accès clinique. **Infirmier, pharmacien et sage-femme** : connexion et notifications uniquement. **Secrétariat** : rendez-vous de son établissement, sans dossier médical.",
+      "**Patient** : son dossier et ses droits. **Médecin** et **établissement** : dossiers soumis au consentement. **Administration** : gestion du réseau sans accès clinique. **Infirmier rattaché** : accueil et consultation des dossiers autorisés de son établissement, sans modification clinique. **Pharmacien et sage-femme** : connexion et notifications uniquement. **Secrétariat** : accueil et rendez-vous, sans dossier médical.",
     related: ["admin-creation-comptes", "admin-audit"],
   },
   {

@@ -86,7 +86,7 @@ export async function setSession(userId: number) {
   const [user] = await db.select({ role: users.role, mustChangePassword: users.mustChangePassword }).from(users).where(eq(users.id, userId)).limit(1);
   if (!user) throw new Error("Unknown user");
   if (user.mustChangePassword) throw new Error("Initial password change required");
-  const privileged = ["doctor", "hospital", "admin", "secretary"].includes(user.role);
+  const privileged = ["doctor", "hospital", "admin", "secretary", "nurse"].includes(user.role);
   const ttl = privileged ? 60 * 60 * 12 : 60 * 60 * 24 * 7;
   await db.insert(sessions).values({ tokenHash: digest(token), userId, expiresAt: new Date(Date.now() + ttl * 1000) });
   (await cookies()).set(COOKIE_NAME, token, await sessionCookieOptions(ttl));
@@ -114,11 +114,14 @@ export async function getSessionUser() {
   if (!session) return null;
   const [user] = await db.select().from(users).where(eq(users.id, session.userId)).limit(1);
   if (!user?.isActive || user.mustChangePassword) return null;
+  // Les sessions infirmières antérieures au nouveau droit clinique ne peuvent
+  // pas conserver l’ancien délai prolongé de sept jours.
+  if (user.role === "nurse" && session.createdAt.getTime() + 12 * 60 * 60 * 1000 <= Date.now()) return null;
   return user;
 }
 
 export function publicUser(user: typeof users.$inferSelect) {
-  return { id: user.id, fullName: user.fullName, email: user.email, phone: user.phone, role: user.role, npi: user.npi, bloodGroup: user.bloodGroup, birthDate: user.birthDate, city: user.city, hospitalId: user.hospitalId, isActive: user.isActive, mustChangePassword: user.mustChangePassword, createdAt: user.createdAt };
+  return { id: user.id, fullName: user.fullName, email: user.email, phone: user.phone, role: user.role, npi: user.npi, bloodGroup: user.bloodGroup, birthDate: user.birthDate, city: user.city, hospitalId: user.hospitalId, careAccessVerified: user.careAccessVerified, isActive: user.isActive, mustChangePassword: user.mustChangePassword, createdAt: user.createdAt };
 }
 
 /** Révoque toutes les sessions d'un utilisateur (déconnexion globale). */

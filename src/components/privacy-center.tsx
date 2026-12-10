@@ -7,6 +7,10 @@ import { Avatar, EmptyState, Modal, PageHeading, SectionHeading, StatusBadge, sh
 export function PrivacyCenter(props: ScreenProps) {
   const { data, act, toast } = props;
   const [sharing, setSharing] = useState(false);
+  const [hospitalSharing, setHospitalSharing] = useState(false);
+  const [hospitalId, setHospitalId] = useState("");
+  const [hospitalAgreed, setHospitalAgreed] = useState(false);
+  const [shareDocuments, setShareDocuments] = useState(false);
   const [doctorId, setDoctorId] = useState("");
   const [purpose, setPurpose] = useState("");
   const [requestType, setRequestType] = useState("accès");
@@ -35,7 +39,7 @@ export function PrivacyCenter(props: ScreenProps) {
   };
 
   const revoke = async (id: number) => {
-    if (!window.confirm("Révoquer cette autorisation ? Le professionnel perdra immédiatement l’accès au dossier.")) return;
+    if (!window.confirm("Révoquer cette autorisation ? D’autres autorisations actives peuvent continuer à donner accès.")) return;
     setBusy(id);
     try { const result = await act("revokeConsent", { id }); toast(result.message || "Autorisation révoquée."); }
     catch { /* idem */ } finally { setBusy(null); }
@@ -55,7 +59,7 @@ export function PrivacyCenter(props: ScreenProps) {
   return <div>
     <PageHeading eyebrow="MES DONNÉES, MES DROITS" title="Confidentialité & accès" subtitle="Vous décidez qui consulte votre dossier, ce qu’il peut modifier, et pour combien de temps." action={<a className="btn btn-outline" href="/confidentialite" target="_blank" rel="noreferrer"><ShieldCheck size={17} />Lire la politique</a>} />
 
-    <div className="privacy-banner"><div className="list-icon mint"><LockKeyhole size={24} /></div><div><h2>Votre dossier vous appartient.</h2><p>Un NPI identifie une personne, il n’ouvre aucun dossier. Seul un consentement actif délivré par vous permet à un professionnel de consulter ou de modifier vos données.</p></div><button className="btn btn-primary" onClick={() => setSharing(true)}><Plus size={16} />Autoriser un médecin</button></div>
+    <div className="privacy-banner" data-rise><div className="list-icon mint"><LockKeyhole size={24} /></div><div><h2>Votre dossier vous appartient.</h2><p>Un NPI identifie une personne, il n’ouvre aucun dossier. Seul un consentement actif délivré par vous permet à un professionnel de consulter ou de modifier vos données.</p></div><div><button className="btn btn-primary" onClick={() => setHospitalSharing(true)}><Plus size={16} />Autoriser un établissement</button> <button className="btn btn-outline" onClick={() => setSharing(true)}>Autoriser un médecin</button></div></div>
 
     {pending.length > 0 && <section className="card card-pad consent-pending">
       <SectionHeading title={`${pending.length} demande${pending.length > 1 ? "s" : ""} en attente de votre décision`} subtitle="Aucun accès n’est ouvert tant que vous n’avez pas répondu" />
@@ -76,7 +80,7 @@ export function PrivacyCenter(props: ScreenProps) {
     </section>}
 
     <section className="card card-pad">
-      <SectionHeading title="Autorisations actives" subtitle="Chaque accès est limité dans le temps et révocable immédiatement" />
+      <SectionHeading title="Autorisations actives" subtitle="Une prise en charge autorisée est nécessaire pour accéder au dossier. Un accord nominatif peut donner des droits supplémentaires et ne suffit pas à lui seul." />
       {active.length ? <div className="consent-list">{active.map((grant) => <div className="consent-row" key={grant.id}>
         <div className="consent-row-head">
           <div className="list-icon mint"><UserCheck size={18} /></div>
@@ -107,7 +111,20 @@ export function PrivacyCenter(props: ScreenProps) {
       </div>)}</div>
     </section>}
 
-    <Modal open={sharing} onClose={() => setSharing(false)} title="Autoriser un médecin" subtitle="L’accès est limité à 30 jours et révocable à tout moment.">
+    <Modal open={hospitalSharing} onClose={() => setHospitalSharing(false)} title="Autoriser un établissement" subtitle="Accord valable 30 jours, révocable à tout moment.">
+      <form className="form-stack" onSubmit={async (event) => {
+        event.preventDefault(); setBusy(-3);
+        try { await act("patientAuthorizeHospital", { hospitalId: Number(hospitalId), agreed: hospitalAgreed, canViewDocuments: shareDocuments }); setHospitalSharing(false); setHospitalId(""); setHospitalAgreed(false); setShareDocuments(false); } catch { } finally { setBusy(null); }
+      }}>
+        <label className="field"><span>Établissement *</span><select required value={hospitalId} onChange={(event) => setHospitalId(event.target.value)}><option value="">Sélectionner</option>{data.hospitals.filter((hospital) => hospital.isActive).map((hospital) => <option key={hospital.id} value={hospital.id}>{hospital.name} · {hospital.city}</option>)}</select></label>
+        <p>Cette autorisation enregistre une prise en charge et permet aux professionnels autorisés de cet établissement de consulter les informations créées dans cet établissement. Elle n’autorise pas la modification par défaut ni l’accès aux informations des autres établissements.</p>
+        <label><input type="checkbox" checked={shareDocuments} onChange={(event) => setShareDocuments(event.target.checked)} /> Autoriser aussi la consultation des documents de cet établissement</label>
+        <label><input type="checkbox" required checked={hospitalAgreed} onChange={(event) => setHospitalAgreed(event.target.checked)} /> Je donne explicitement mon accord pour cette prise en charge et cet accès.</label>
+        <button className="btn btn-primary btn-full" disabled={busy === -3 || !hospitalAgreed}>Confirmer mon accord</button>
+      </form>
+    </Modal>
+
+    <Modal open={sharing} onClose={() => setSharing(false)} title="Autoriser un médecin" subtitle="Cet accord nominatif dure 30 jours ; une prise en charge autorisée dans le même établissement reste nécessaire.">
       <form className="form-stack" onSubmit={grant}>
         <label className="field"><span>Médecin *</span><select value={doctorId} onChange={(event) => setDoctorId(event.target.value)} required><option value="">Sélectionner</option>{data.doctors.filter((doctor) => doctor.status === "actif").map((doctor) => <option key={doctor.id} value={doctor.id}>{doctor.name} · {doctor.specialty}</option>)}</select></label>
         <label className="field"><span>Motif du partage *</span><input value={purpose} onChange={(event) => setPurpose(event.target.value)} placeholder="Ex. suivi cardiologique" required /></label>

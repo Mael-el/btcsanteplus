@@ -67,7 +67,7 @@ export function SubscriptionPaymentForm({ accountRole, initialPlan, history, sub
     } catch { setLogoutError("Déconnexion impossible. Vérifiez votre connexion et réessayez."); }
   };
 
-  if (confirmation) return <div className={`${styles.page} ${embedded ? styles.embedded : ""}`}><section className={`${styles.formCard} ${styles.successCard}`}>
+  if (confirmation) return <div className={`${styles.page} ${embedded ? styles.embedded : ""}`}><section className={`${styles.formCard} ${styles.successCard}`} data-rise>
     <div className={styles.successIcon}><CheckCircle2 size={28} /></div><p className={styles.eyebrow}>RÉFÉRENCE ENVOYÉE</p>
     <h1>Merci, on s’en occupe.</h1><p>Votre demande est en attente. Notre équipe doit vérifier le transfert avant d’activer votre abonnement.</p>
     <div className={styles.summary}><span>Référence <strong>{confirmation.transactionReference}</strong></span><span>Offre <strong>{plans[confirmation.plan]?.title || confirmation.plan}</strong></span><span>Montant <strong>{formatAmount(confirmation.amount)} FCFA</strong></span><span>Opérateur <strong>{providers.find((item) => item.id === confirmation.provider)?.name}</strong></span></div>
@@ -76,12 +76,12 @@ export function SubscriptionPaymentForm({ accountRole, initialPlan, history, sub
 
   return <div className={`${styles.page} ${embedded ? styles.embedded : ""}`}><div className={styles.shell}>
     {!embedded && <div className={styles.accountLinks}>{subscription?.active && <Link href="/espace" className={styles.backLink}><ArrowLeft size={15} /> Retour à mon espace</Link>}<button type="button" className={styles.backLink} onClick={() => { void logout(); }}>Se déconnecter</button></div>}
-    <header className={styles.heading}><p className={styles.eyebrow}>ABONNEMENT · COMPTE {accountRole === "doctor" ? "MÉDECIN" : "ÉTABLISSEMENT"}</p><h1>Mon abonnement.</h1><p>Choisissez votre formule, effectuez votre transfert puis envoyez sa référence. Notre équipe vérifie votre paiement.</p></header>
+    <header className={styles.heading} data-rise><p className={styles.eyebrow}>ABONNEMENT · COMPTE {accountRole === "doctor" ? "MÉDECIN" : "ÉTABLISSEMENT"}</p><h1>Mon abonnement.</h1><p>Choisissez votre formule, effectuez votre transfert puis envoyez sa référence. Notre équipe vérifie votre paiement.</p></header>
     {logoutError && <p className={styles.error} role="alert">{logoutError}</p>}
-    {subscription && <section className={styles.subscriptionStatus} aria-label="Statut de votre abonnement"><strong>{subscription.active ? (subscription.isTrial ? "Essai gratuit actif" : "Abonnement actif") : "Aucun abonnement actif"}</strong><span>{subscription.active && subscription.validUntil ? `Valable jusqu’au ${new Intl.DateTimeFormat("fr-FR").format(new Date(subscription.validUntil))}` : "Choisissez une formule pour retrouver l’accès aux fonctions professionnelles."}</span></section>}
+    {subscription && <section className={styles.subscriptionStatus} aria-label="Statut de votre abonnement" data-rise><strong>{subscription.active ? (subscription.isTrial ? "Essai gratuit actif" : "Abonnement actif") : "Aucun abonnement actif"}</strong><span>{subscription.active && subscription.validUntil ? `Valable jusqu’au ${new Intl.DateTimeFormat("fr-FR").format(new Date(subscription.validUntil))}` : "Choisissez une formule pour retrouver l’accès aux fonctions professionnelles."}</span></section>}
     <div className={styles.columns}>
       <div className={styles.mainColumn}>
-        <section className={styles.formCard}>
+        <section className={styles.formCard} data-rise>
           <div className={styles.sectionTitle}><span>01</span><div><h2>Préparez votre transfert</h2><p>Choisissez votre offre et votre opérateur.</p></div></div>
           <label className={styles.field}><span>Votre offre</span><select value={plan} onChange={(event) => setPlan(event.target.value as Plan)}><option value="essentiel">Essentiel — 15 000 FCFA / 30 jours</option><option value="professionnel">Professionnel — 30 000 FCFA / 30 jours</option></select></label>
           <fieldset className={styles.providers}><legend>Votre opérateur Mobile Money</legend><div className={styles.providerGrid}>{providers.map((item) => <label key={item.id} className={`${styles.provider} ${provider === item.id ? styles.providerSelected : ""}`}>
@@ -89,7 +89,7 @@ export function SubscriptionPaymentForm({ accountRole, initialPlan, history, sub
           </label>)}</div></fieldset>
           <div className={styles.transferBox}><div className={styles.transferHeading}><span><Smartphone size={17} /> À ENVOYER DEPUIS VOTRE TÉLÉPHONE</span><strong>{formatAmount(plans[plan].amount)} FCFA</strong></div><div className={styles.recipient}><div><small>Numéro {selectedProvider.name}</small><strong>{selectedProvider.number}</strong></div><button type="button" className={styles.copyButton} onClick={copyNumber}><Copy size={15} /> Copier</button></div><p className={styles.copyMessage} role="status">{copyMessage || "Utilisez le menu officiel de votre opérateur, puis conservez votre reçu."}</p></div>
         </section>
-        <section className={styles.formCard}>
+        <section className={styles.formCard} data-rise>
           <div className={styles.sectionTitle}><span>02</span><div><h2>Envoyez votre référence</h2><p>Après le transfert, renseignez les informations de votre reçu.</p></div></div>
           {pending && <div className={styles.pendingNotice}><Clock3 size={18} /><span>Une demande est déjà en attente de vérification. Consultez son statut dans l’historique ci-dessous. Actualisez cette page après validation.</span></div>}
           <form onSubmit={submit} className={styles.form}>
@@ -105,6 +105,6 @@ export function SubscriptionPaymentForm({ accountRole, initialPlan, history, sub
         <div className={styles.security}><LockKeyhole size={16} /><span>Ne partagez jamais votre code PIN ou OTP sur ce site.</span></div>
       </aside>
     </div>
-    {history.length > 0 && <section className={styles.historyCard}><div className={styles.historyHeading}><div><p className={styles.eyebrow}>SUIVI</p><h2>Vos demandes</h2></div><span>Les 10 dernières</span></div><div className={styles.historyList}>{history.map((item) => <div className={styles.historyRow} key={item.id}><span><strong>{plans[item.plan]?.title || item.plan}</strong><small>{providers.find((entry) => entry.id === item.provider)?.name || item.provider} · {formatAmount(item.amount)} FCFA · {item.transactionReference}</small></span><span className={styles.historyStatus}>{item.status === "validé" && item.validUntil ? `Validé · échéance le ${new Intl.DateTimeFormat("fr-FR").format(new Date(item.validUntil))}` : item.status === "en attente" ? "Vérification en cours" : "Refusé"}</span></div>)}</div></section>}
+    {history.length > 0 && <section className={styles.historyCard} data-rise><div className={styles.historyHeading}><div><p className={styles.eyebrow}>SUIVI</p><h2>Vos demandes</h2></div><span>Les 10 dernières</span></div><div className={styles.historyList}>{history.map((item) => <div className={styles.historyRow} key={item.id}><span><strong>{plans[item.plan]?.title || item.plan}</strong><small>{providers.find((entry) => entry.id === item.provider)?.name || item.provider} · {formatAmount(item.amount)} FCFA · {item.transactionReference}</small></span><span className={styles.historyStatus}>{item.status === "validé" && item.validUntil ? `Validé · échéance le ${new Intl.DateTimeFormat("fr-FR").format(new Date(item.validUntil))}` : item.status === "en attente" ? "Vérification en cours" : "Refusé"}</span></div>)}</div></section>}
   </div></div>;
 }

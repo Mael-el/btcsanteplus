@@ -1,11 +1,12 @@
 import { after } from "next/server";
 import { randomBytes, randomInt } from "node:crypto";
 import { hash } from "bcryptjs";
-import { and, desc, eq, isNull, ne, or } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, ne, or } from "drizzle-orm";
 import { db } from "@/db";
-import { accessRequests, appointments, auditLogs, bloodDonations, bloodStocks, careConsents, doctors, hospitalServices, hospitals, medicalDocuments, medicalRecords, notifications, passwordResets, payments, platformSettings, professionalTrials, prescriptions, privacyRequests, purchaseOrders, sessions, stockItems, subscriptionPayments, users, type Medication } from "@/db/schema";
+import { accessRequests, appointments, auditLogs, bloodDonations, bloodStocks, careConsents, doctors, hospitalAdmissions, hospitalServices, hospitals, medicalDocuments, medicalRecords, notifications, passwordResets, payments, platformSettings, professionalTrials, prescriptions, privacyRequests, purchaseOrders, sessions, stockItems, subscriptionPayments, users, type Medication } from "@/db/schema";
 import { getSessionUser } from "@/lib/auth";
 import { hasCareConsent, requireModify, sameOrigin, withinRateLimit } from "@/lib/security";
+import { careHospitalId } from "@/lib/consents";
 import { checkInteractions } from "@/lib/clinical";
 import { issueResetCode } from "@/lib/password-reset";
 import { sendAccountInvitation, sendSecurityAlert } from "@/lib/mailer";
@@ -33,9 +34,80 @@ export async function POST(request: Request) {
     const body = await request.json() as Record<string, unknown>;
     const action = asText(body.action);
     const role = user.role;
-    if ((isLimitedProfessional(role) || role === "secretary") && !["markNotification", "markAllNotifications", ...(role === "secretary" ? ["secretaryCancel", "secretaryReschedule"] : [])].includes(action)) return fail("Ce compte ne dispose pas de cet accès.", 403);
+    if ((isLimitedProfessional(role) || role === "secretary") && !["markNotification", "markAllNotifications", ...(["secretary", "nurse"].includes(role) ? ["findAdmissionPatient", "admitPatient", "endAdmission"] : []), ...(role === "secretary" ? ["secretaryCancel", "secretaryReschedule"] : [])].includes(action)) return fail("Ce compte ne dispose pas de cet accès.", 403);
     if (["doctor", "hospital"].includes(role) && action !== "submitSubscriptionPayment" && !(await hasActiveSubscription(user.id))) {
       return fail("Un abonnement professionnel actif est requis pour cette action.", 402);
+    }
+
+    if (["findAdmissionPatient", "admitPatient", "endAdmission"].includes(action)) {
+      if (!["secretary", "nurse"].includes(role) || !user.hospitalId || (role === "nurse" && !user.careAccessVerified)) return fail("Accès réservé au personnel d'accueil vérifié et rattaché à un établissement.", 403);
+      const [hospital] = await db.select({ id: hospitals.id, name: hospitals.name, isActive: hospitals.isActive }).from(hospitals).where(eq(hospitals.id, user.hospitalId)).limit(1);
+      if (!hospital?.isActive) return fail("Établissement indisponible.", 403);
+      if (!(await withinRateLimit(request, "admission", 30, 3600, String(user.id), "identity"))) return fail("Trop de demandes. Réessayez plus tard.", 429);
+      if (action === "findAdmissionPatient") {
+        const npi = asText(body.npi).toUpperCase();
+        if (!/^SP-[A-Z0-9-]{4,36}$/.test(npi)) return fail("Saisissez le NPI complet du patient.");
+        const [patient] = await db.select({ id: users.id, name: users.fullName, npi: users.npi }).from(users).where(and(eq(users.npi, npi), eq(users.role, "patient"), eq(users.isActive, true), eq(users.mustChangePassword, false))).limit(1);
+        await writeAudit(user.id, "Recherche de patient à l'accueil", "Identité patient", patient ? "Correspondance trouvée" : "Aucune correspondance");
+        return Response.json({ patient: patient ?? null, message: patient ? "Vérifiez l'identité du patient en personne." : "Aucun compte patient actif trouvé." }, { headers: { "Cache-Control": "no-store" } });
+      }
+      if (action === "admitPatient") {
+        const patientId = asNumber(body.patientId), npi = asText(body.npi).toUpperCase();
+        if (!Number.isInteger(patientId) || patientId < 1 || !/^SP-[A-Z0-9-]{4,36}$/.test(npi) || body.identityVerified !== true || body.patientAgreed !== true) return fail("Vérifiez l'identité et recueillez l'accord explicite du patient présent.");
+        const now = new Date();
+        const result = await db.transaction(async (tx) => {
+          const [patient] = await tx.select({ id: users.id, npi: users.npi }).from(users).where(and(eq(users.id, patientId), eq(users.npi, npi), eq(users.role, "patient"), eq(users.isActive, true), eq(users.mustChangePassword, false))).for("update").limit(1);
+          if (!patient) return { error: "Patient introuvable ou inactif.", status: 404 } as const;
+          const [open] = await tx.select({ admission: hospitalAdmissions, grant: careConsents }).from(hospitalAdmissions).innerJoin(careConsents, eq(careConsents.id, hospitalAdmissions.consentId)).where(and(eq(hospitalAdmissions.patientId, patientId), eq(hospitalAdmissions.hospitalId, hospital.id), isNull(hospitalAdmissions.endedAt))).limit(1);
+          if (open && open.grant.status === "accordé" && !open.grant.revokedAt && open.grant.expiresAt > now) return { error: "Une prise en charge active existe déjà dans cet établissement.", status: 409 } as const;
+          if (open) await tx.update(hospitalAdmissions).set({ endedAt: now }).where(eq(hospitalAdmissions.id, open.admission.id));
+          const [grant] = await tx.insert(careConsents).values({ patientId, doctorId: null, hospitalId: hospital.id, purpose: "Prise en charge dans l'établissement", source: "accord-assisté", status: "accordé", canView: true, canModify: false, canViewDocuments: true, decidedAt: now, expiresAt: new Date(now.getTime() + 30 * 86400000) }).returning({ id: careConsents.id });
+          await tx.insert(hospitalAdmissions).values({ patientId, hospitalId: hospital.id, consentId: grant.id, registeredBy: user.id });
+          await tx.insert(notifications).values({ userId: patientId, title: "Accord de prise en charge enregistré", message: `Un accord de consultation pour ${hospital.name} a été enregistré à l'accueil. Vous pouvez le consulter et le révoquer dans Confidentialité & accès.`, category: "securite" });
+          await tx.insert(auditLogs).values({ userId: user.id, action: "Prise en charge avec accord assisté", resource: `Patient ${patient.npi}`, details: `Établissement #${hospital.id} · identité vérifiée et accord explicite attestés · consultation et documents · 30 jours` });
+          return { patientId } as const;
+        });
+        if ("error" in result && result.error) return fail(result.error, result.status);
+        after(() => sendUserPush([result.patientId]));
+        return Response.json({ message: "Prise en charge enregistrée. L'accord de consultation expire dans 30 jours et peut être révoqué par le patient." });
+      }
+      const id = asNumber(body.id);
+      if (!Number.isInteger(id) || id < 1) return fail("Prise en charge invalide.");
+      const ended = await db.transaction(async (tx) => {
+        const [entry] = await tx.select().from(hospitalAdmissions).where(and(eq(hospitalAdmissions.id, id), eq(hospitalAdmissions.hospitalId, hospital.id), isNull(hospitalAdmissions.endedAt))).for("update").limit(1);
+        if (!entry) return null;
+        const now = new Date();
+        await tx.update(hospitalAdmissions).set({ endedAt: now }).where(eq(hospitalAdmissions.id, id));
+        await tx.update(careConsents).set({ revokedAt: now }).where(and(eq(careConsents.id, entry.consentId), eq(careConsents.patientId, entry.patientId), eq(careConsents.hospitalId, hospital.id), isNull(careConsents.revokedAt)));
+        await tx.insert(notifications).values({ userId: entry.patientId, title: "Prise en charge clôturée", message: `La prise en charge enregistrée par ${hospital.name} est clôturée.`, category: "securite" });
+        await tx.insert(auditLogs).values({ userId: user.id, action: "Prise en charge clôturée", resource: `Prise en charge #${id}`, details: `Établissement #${hospital.id}` });
+        return entry.patientId;
+      });
+      if (!ended) return fail("Prise en charge introuvable ou déjà clôturée.", 404);
+      after(() => sendUserPush([ended]));
+      return Response.json({ message: "Prise en charge clôturée et autorisation associée révoquée." });
+    }
+
+    if (action === "patientAuthorizeHospital") {
+      if (role !== "patient") return fail("Accès réservé au patient.", 403);
+      const hospitalId = asNumber(body.hospitalId);
+      if (!Number.isInteger(hospitalId) || hospitalId < 1 || body.agreed !== true) return fail("Choisissez un établissement et confirmez explicitement votre accord.");
+      const now = new Date();
+      const result = await db.transaction(async (tx) => {
+        const [patient] = await tx.select({ id: users.id }).from(users).where(and(eq(users.id, user.id), eq(users.role, "patient"), eq(users.isActive, true), eq(users.mustChangePassword, false))).for("update").limit(1);
+        if (!patient) return { error: "Compte patient inactif.", status: 403 } as const;
+        const [hospital] = await tx.select({ id: hospitals.id, name: hospitals.name }).from(hospitals).where(and(eq(hospitals.id, hospitalId), eq(hospitals.isActive, true))).limit(1);
+        if (!hospital) return { error: "Établissement invalide ou inactif.", status: 404 } as const;
+        const [open] = await tx.select({ admission: hospitalAdmissions, grant: careConsents }).from(hospitalAdmissions).innerJoin(careConsents, eq(careConsents.id, hospitalAdmissions.consentId)).where(and(eq(hospitalAdmissions.patientId, patient.id), eq(hospitalAdmissions.hospitalId, hospital.id), isNull(hospitalAdmissions.endedAt))).limit(1);
+        if (open && open.grant.status === "accordé" && !open.grant.revokedAt && open.grant.expiresAt > now) return { error: "Une prise en charge autorisée existe déjà pour cet établissement.", status: 409 } as const;
+        if (open) await tx.update(hospitalAdmissions).set({ endedAt: now }).where(eq(hospitalAdmissions.id, open.admission.id));
+        const [grant] = await tx.insert(careConsents).values({ patientId: patient.id, doctorId: null, hospitalId: hospital.id, purpose: "Prise en charge dans l'établissement", source: "patient-direct", status: "accordé", canView: true, canModify: false, canViewDocuments: body.canViewDocuments === true, decidedAt: now, expiresAt: new Date(now.getTime() + 30 * 86400000) }).returning({ id: careConsents.id });
+        await tx.insert(hospitalAdmissions).values({ patientId: patient.id, hospitalId: hospital.id, consentId: grant.id, registeredBy: patient.id });
+        await tx.insert(auditLogs).values({ userId: patient.id, action: "Prise en charge autorisée par le patient", resource: `Établissement #${hospital.id}`, details: `Consultation · documents ${body.canViewDocuments === true ? "autorisés" : "non autorisés"} · 30 jours` });
+        return { name: hospital.name } as const;
+      });
+      if ("error" in result && result.error) return fail(result.error, result.status);
+      return Response.json({ message: `Accord enregistré pour ${result.name}, révocable à tout moment et valable 30 jours.` });
     }
 
     if (action === "secretaryCancel" || action === "secretaryReschedule") {
@@ -273,7 +345,7 @@ export async function POST(request: Request) {
       const diagnosis = asText(body.diagnosis);
       const reason = asText(body.reason);
       if (!doctor || !patient || diagnosis.length < 3 || reason.length < 3) return fail("Renseignez le patient, le motif et le diagnostic.");
-      if (!(await hasCareConsent(user, patientId))) return fail("Consentement du patient absent, expiré ou révoqué.", 403);
+      if (await requireModify(user, patientId)) return fail("Autorisation de modification absente, expirée ou révoquée.", 403);
       const medications: Medication[] = Array.isArray(body.medications) ? body.medications.slice(0, 12).map((item) => { const med = item as Record<string, unknown>; return { name: asText(med.name), dosage: asText(med.dosage), frequency: asText(med.frequency), duration: asText(med.duration) }; }).filter((item) => item.name) : [];
       const warnings = checkInteractions(medications);
       if (warnings.length && body.acknowledgeInteractions !== true) return Response.json({ error: "Vérifiez les interactions avant de valider.", warnings }, { status: 400 });
@@ -281,7 +353,7 @@ export async function POST(request: Request) {
       await db.insert(medicalRecords).values({ patientId, doctorId: doctor.id, hospitalId: doctor.hospitalId, category: "consultation", title: `Consultation · ${reason.slice(0, 120)}`, description: diagnosis, details: [vitals, asText(body.notes)].filter(Boolean).join("\n") });
       if (medications.length) await db.insert(prescriptions).values({ patientId, doctorId: doctor.id, hospitalId: doctor.hospitalId, diagnosis, medications, notes: asText(body.notes) });
       const appointmentId = asNumber(body.appointmentId);
-      if (Number.isInteger(appointmentId) && appointmentId > 0) await db.update(appointments).set({ status: "terminé" }).where(and(eq(appointments.id, appointmentId), eq(appointments.doctorId, doctor.id), eq(appointments.patientId, patientId)));
+      if (Number.isInteger(appointmentId) && appointmentId > 0) await db.update(appointments).set({ status: "terminé" }).where(and(eq(appointments.id, appointmentId), eq(appointments.doctorId, doctor.id), eq(appointments.hospitalId, doctor.hospitalId), eq(appointments.patientId, patientId)));
       await createNotifications({ userId: patientId, title: "Votre consultation est disponible", message: `Le compte rendu${medications.length ? " et l'ordonnance" : ""} de votre consultation viennent d'être ajoutés à votre dossier médical.`, category: "dossier" });
       await writeAudit(user.id, "Consultation enregistrée", `Patient ${patient.npi || patient.id}`, warnings.length ? "Interactions vérifiées par le médecin" : "Compte rendu clinique enregistré");
       return Response.json({ message: "Consultation enregistrée et transmise au patient." });
@@ -293,7 +365,7 @@ export async function POST(request: Request) {
       if (!["confirmé", "terminé", "annulé"].includes(status)) return fail("Statut invalide.");
       const [appointment] = await db.select().from(appointments).where(eq(appointments.id, asNumber(body.id))).limit(1);
       if (!appointment) return fail("Rendez-vous introuvable.", 404);
-      if (role === "hospital" && appointment.hospitalId !== user.hospitalId) return fail("Accès refusé.", 403);
+      if (appointment.hospitalId !== await careHospitalId(user)) return fail("Accès refusé.", 403);
       if (role === "doctor") {
         const [doctor] = await db.select().from(doctors).where(eq(doctors.userId, user.id)).limit(1);
         if (!doctor || doctor.id !== appointment.doctorId) return fail("Accès refusé.", 403);
@@ -411,26 +483,27 @@ export async function POST(request: Request) {
         const allHospitals = await db.select().from(hospitals);
         const organization = (access.organization || "").toLowerCase();
         const candidates = allHospitals.filter((item) => item.shortName.toLowerCase() === organization || item.name.toLowerCase() === organization);
-        if (access.role === "secretary" && candidates.length !== 1) return fail("Établissement introuvable ou ambigu. Vérifiez son nom exact et son rattachement avant approbation.");
+        if ((access.role === "secretary" || (access.role === "nurse" && organization)) && candidates.length !== 1) return fail("Établissement introuvable ou ambigu. Vérifiez son nom exact et son rattachement avant approbation.");
         const matched = candidates[0];
-        if ((!matched || !matched.isActive) && (!isLimitedProfessional(access.role) || access.role === "secretary")) return fail("Établissement introuvable. Créez d'abord l'établissement concerné dans Établissements.");
+        if ((!matched || !matched.isActive) && (!isLimitedProfessional(access.role) || access.role === "secretary" || (access.role === "nurse" && Boolean(organization)))) return fail("Établissement introuvable. Créez d'abord l'établissement concerné dans Établissements.");
+        if (access.role === "nurse" && matched && body.verifiedClinicalStaff !== true) return fail("Confirmez la vérification de l’identité, de la profession et de l’affectation infirmière.", 400);
         if (access.role === "doctor" && !access.licenseNumber) return fail("Numéro d'ordre manquant. Demandez au médecin de compléter sa demande.");
         const password = temporaryPassword();
         const passwordHash = await hash(password, 12);
         await db.transaction(async (tx) => {
-          const [createdUser] = await tx.insert(users).values({ fullName: access.applicantName, email: access.email, phone: access.phone || null, passwordHash, role: access.role, hospitalId: matched?.id ?? null, city: matched?.city ?? null, mustChangePassword: true }).returning();
+          const [createdUser] = await tx.insert(users).values({ fullName: access.applicantName, email: access.email, phone: access.phone || null, passwordHash, role: access.role, hospitalId: matched?.id ?? null, careAccessVerified: access.role === "nurse" && Boolean(matched) && body.verifiedClinicalStaff === true, city: matched?.city ?? null, mustChangePassword: true }).returning();
           if (access.role === "doctor") await tx.insert(doctors).values({ userId: createdUser.id, hospitalId: matched!.id, specialty: access.specialty || "Médecine générale", licenseNumber: access.licenseNumber!, yearsExperience: 0, status: "actif" });
           const trialStartedAt = new Date();
           if (["doctor", "hospital"].includes(access.role)) await tx.insert(professionalTrials).values({ userId: createdUser.id, startedAt: trialStartedAt, validUntil: new Date(trialStartedAt.getTime() + 30 * 24 * 60 * 60 * 1000) });
           await tx.update(accessRequests).set({ status: decision, reviewedAt: new Date() }).where(eq(accessRequests.id, access.id));
           await tx.insert(auditLogs).values({ userId: user.id, action: "Accès approuvé", resource: access.applicantName, details: ["doctor", "hospital"].includes(access.role) ? `${access.role} · essai gratuit de 30 jours` : `${access.role} · compte limité` });
         });
-        const invitation = await sendAccountInvitation({ to: access.email, fullName: access.applicantName, temporaryPassword: password, supportEmail: process.env.ADMIN_SUPPORT_EMAIL, hasTrial: ["doctor", "hospital"].includes(access.role), secretary: access.role === "secretary" });
+        const invitation = await sendAccountInvitation({ to: access.email, fullName: access.applicantName, temporaryPassword: password, supportEmail: process.env.ADMIN_SUPPORT_EMAIL, hasTrial: ["doctor", "hospital"].includes(access.role), secretary: access.role === "secretary", attachedNurse: access.role === "nurse" && Boolean(matched) });
         credentials = { email: access.email, password, role: access.role };
         return Response.json({
           message: invitation.sent
-            ? `Demande approuvée. Les identifiants temporaires ont été envoyés par e-mail.${access.role === "secretary" ? " Le compte est limité aux rendez-vous de son établissement." : isLimitedProfessional(access.role) ? " Le compte est limité aux notifications." : " L’essai gratuit de 30 jours commence aujourd’hui."}`
-            : `Demande approuvée. Communiquez les identifiants temporaires par un canal sécurisé.${access.role === "secretary" ? " Le compte est limité aux rendez-vous de son établissement." : isLimitedProfessional(access.role) ? " Le compte est limité aux notifications." : " L’essai gratuit de 30 jours commence aujourd’hui."}`,
+            ? `Demande approuvée. Les identifiants temporaires ont été envoyés par e-mail.${access.role === "secretary" ? " Le compte est limité aux rendez-vous de son établissement." : access.role === "nurse" && matched ? " Ce compte est rattaché à l’établissement : consultation autorisée uniquement." : isLimitedProfessional(access.role) ? " Le compte est limité aux notifications." : " L’essai gratuit de 30 jours commence aujourd’hui."}`
+            : `Demande approuvée. Communiquez les identifiants temporaires par un canal sécurisé.${access.role === "secretary" ? " Le compte est limité aux rendez-vous de son établissement." : access.role === "nurse" && matched ? " Ce compte est rattaché à l’établissement : consultation autorisée uniquement." : isLimitedProfessional(access.role) ? " Le compte est limité aux notifications." : " L’essai gratuit de 30 jours commence aujourd’hui."}`,
           credentials: invitation.sent ? undefined : credentials,
           emailSent: invitation.sent,
         });
@@ -438,6 +511,32 @@ export async function POST(request: Request) {
       await db.update(accessRequests).set({ status: decision, reviewedAt: new Date() }).where(eq(accessRequests.id, access.id));
       await writeAudit(user.id, "Accès refusé", access.applicantName, access.role);
       return Response.json({ message: "Demande refusée." });
+    }
+
+    if (action === "setNurseCareAccess") {
+      if (role !== "admin") return fail("Action réservée à l'administration.", 403);
+      const targetId = asNumber(body.userId);
+      const enabled = body.enabled === true;
+      if (body.enabled !== true && body.enabled !== false) return fail("Décision invalide.");
+      const [target] = await db.select().from(users).where(and(eq(users.id, targetId), eq(users.role, "nurse"))).limit(1);
+      if (!target) return fail("Compte infirmier introuvable.", 404);
+      let hospitalId = target.hospitalId;
+      if (enabled) {
+        if (body.verifiedClinicalStaff !== true) return fail("Confirmez la vérification de l’identité, de la profession et de l’affectation.");
+        hospitalId = asNumber(body.hospitalId);
+        if (!Number.isInteger(hospitalId) || hospitalId < 1) return fail("Sélectionnez un établissement actif.");
+        const [hospital] = await db.select({ id: hospitals.id, isActive: hospitals.isActive }).from(hospitals).where(eq(hospitals.id, hospitalId)).limit(1);
+        if (!hospital?.isActive) return fail("Sélectionnez un établissement actif.");
+        if (!target.isActive) return fail("Ce compte infirmier est désactivé.");
+      }
+      await db.transaction(async (tx) => {
+        await tx.update(users).set({ hospitalId, careAccessVerified: enabled }).where(eq(users.id, target.id));
+        await tx.update(sessions).set({ revokedAt: new Date() }).where(and(eq(sessions.userId, target.id), isNull(sessions.revokedAt)));
+        await tx.insert(auditLogs).values({ userId: user.id, action: enabled ? "Accès infirmier vérifié" : "Accès infirmier retiré", resource: `Compte #${target.id}`, details: enabled ? `Établissement #${hospitalId} · vérification attestée par l'administration` : "Accès clinique et accueil retirés" });
+        await tx.insert(notifications).values({ userId: target.id, title: "Droits du compte mis à jour", message: enabled ? "Votre accès infirmier à l'établissement a été activé. Reconnectez-vous." : "Votre accès infirmier à l'établissement a été retiré. Reconnectez-vous.", category: "securite" });
+      });
+      after(() => sendUserPush([target.id]));
+      return Response.json({ message: enabled ? "Accès infirmier vérifié. Le professionnel doit se reconnecter." : "Accès infirmier retiré. Le professionnel doit se reconnecter." });
     }
 
     if (action === "issuePasswordReset") {
@@ -556,6 +655,8 @@ export async function POST(request: Request) {
       const [documents] = await db.select({ id: medicalDocuments.id }).from(medicalDocuments).where(eq(medicalDocuments.patientId, target.id)).limit(1);
       const [scripts] = await db.select({ id: prescriptions.id }).from(prescriptions).where(eq(prescriptions.patientId, target.id)).limit(1);
       const [bill] = await db.select({ id: payments.id }).from(payments).where(eq(payments.patientId, target.id)).limit(1);
+      const [admission] = await db.select({ id: hospitalAdmissions.id }).from(hospitalAdmissions).where(or(eq(hospitalAdmissions.patientId, target.id), eq(hospitalAdmissions.registeredBy, target.id))).limit(1);
+      if (admission) return fail("Ce compte est lié à une prise en charge enregistrée. Désactivez-le et traitez la demande selon la procédure de conservation et d’effacement.", 409);
       if (doctor || records || documents || scripts) {
         return fail("Ce compte porte des données cliniques : la suppression est refusée. Désactivez le compte et traitez une demande d'effacement conforme.", 409);
       }
@@ -700,6 +801,7 @@ export async function POST(request: Request) {
       let hospitalId: number | null = null;
       if (targetRole === "doctor" || targetRole === "hospital") {
         hospitalId = asNumber(body.hospitalId);
+        if (!Number.isInteger(hospitalId) || hospitalId < 1) return fail("Sélectionnez un établissement actif.");
         const [hospital] = await db.select().from(hospitals).where(eq(hospitals.id, hospitalId)).limit(1);
         if (!hospital || !hospital.isActive) return fail("Sélectionnez un établissement actif.");
       }
@@ -751,7 +853,8 @@ export async function POST(request: Request) {
       if (message.length < 10 || message.length > 400) return fail("Précisez le motif de votre demande en 10 à 400 caractères.");
 
       let doctorId: number | null = null;
-      let hospitalId = user.hospitalId;
+      let hospitalId = await careHospitalId(user);
+      if (!hospitalId) return fail("Établissement rattaché indisponible.", 403);
       if (role === "doctor") {
         const [doctor] = await db.select().from(doctors).where(eq(doctors.userId, user.id)).limit(1);
         if (!doctor || doctor.status !== "actif") return fail("Votre compte médecin n'est pas actif.", 403);
@@ -764,7 +867,7 @@ export async function POST(request: Request) {
         eq(careConsents.patientId, patientId),
         eq(careConsents.status, "en attente"),
         isNull(careConsents.revokedAt),
-        doctorId ? eq(careConsents.doctorId, doctorId) : eq(careConsents.hospitalId, hospitalId),
+        doctorId ? eq(careConsents.doctorId, doctorId) : and(eq(careConsents.hospitalId, hospitalId), isNull(careConsents.doctorId)),
       )).limit(1);
       if (existing) return fail("Une demande est déjà en attente de la décision de ce patient.", 409);
 
@@ -787,7 +890,7 @@ export async function POST(request: Request) {
         message: `${asker} demande à consulter votre dossier médical. Motif : ${message.slice(0, 140)}. Vous seul décidez d’accepter ou de refuser.`,
         category: "securite",
       });
-      await writeAudit(user.id, "Demande d'accès déposée", `Patient ${patient.npi || patient.id}`, message.slice(0, 180));
+      await writeAudit(user.id, "Demande d'accès déposée", `Patient ${patient.npi || patient.id}`, "Demande transmise au patient");
       return Response.json({ message: "Demande transmise au patient. Aucun accès n'est ouvert avant sa décision." });
     }
 
@@ -800,23 +903,27 @@ export async function POST(request: Request) {
       if (!grant) return fail("Demande introuvable.", 404);
       if (grant.revokedAt) return fail("Cette demande a déjà été clôturée.");
       if (grant.status !== "en attente") return fail("Cette demande a déjà reçu une décision.", 409);
+      if (!["accorder", "refuser"].includes(asText(body.decision))) return fail("Choisissez explicitement accorder ou refuser.");
+      if (grant.expiresAt <= new Date()) return fail("Cette demande a expiré.", 409);
 
       if (body.decision === "refuser") {
-        await db.update(careConsents).set({ status: "refusé", decidedAt: new Date() }).where(eq(careConsents.id, id));
-        await writeAudit(user.id, "Demande d'accès refusée", `Consentement #${id}`, grant.requestMessage?.slice(0, 120) || "");
+        const [updated] = await db.update(careConsents).set({ status: "refusé", decidedAt: new Date() }).where(and(eq(careConsents.id, id), eq(careConsents.patientId, user.id), eq(careConsents.status, "en attente"), isNull(careConsents.revokedAt), gt(careConsents.expiresAt, new Date()))).returning({ id: careConsents.id });
+        if (!updated) return fail("Cette demande a déjà été traitée ou a expiré.", 409);
+        await writeAudit(user.id, "Demande d'accès refusée", `Consentement #${id}`, "Décision du patient");
         return Response.json({ message: "Demande refusée. Le professionnel en est informé." });
       }
 
       const canModify = body.canModify === true;
       const canViewDocuments = body.canViewDocuments !== false;
-      await db.update(careConsents).set({
+      const [updated] = await db.update(careConsents).set({
         status: "accordé",
         decidedAt: new Date(),
         canView: true,
         canModify,
         canViewDocuments,
         expiresAt: new Date(Date.now() + 30 * 86400000),
-      }).where(eq(careConsents.id, id));
+      }).where(and(eq(careConsents.id, id), eq(careConsents.patientId, user.id), eq(careConsents.status, "en attente"), isNull(careConsents.revokedAt), gt(careConsents.expiresAt, new Date()))).returning({ id: careConsents.id });
+      if (!updated) return fail("Cette demande a déjà été traitée ou a expiré.", 409);
       await writeAudit(user.id, "Demande d'accès accordée", `Consentement #${id}`, canModify ? "Consultation + modification" : "Consultation seule");
       return Response.json({ message: canModify ? "Accès accordé pour 30 jours, modification incluse." : "Accès en consultation accordé pour 30 jours." });
     }
@@ -843,10 +950,11 @@ export async function POST(request: Request) {
       if (role !== "patient") return fail("Accès réservé au patient.", 403);
       const id = asNumber(body.id);
       const [grant] = await db.select().from(careConsents).where(and(eq(careConsents.id, id), eq(careConsents.patientId, user.id))).limit(1);
-      if (!grant || grant.status !== "accordé" || grant.revokedAt) return fail("Autorisation introuvable ou inactive.");
-      const canModify = body.canModify === true;
-      const canViewDocuments = body.canViewDocuments !== false;
-      await db.update(careConsents).set({ canModify, canViewDocuments }).where(eq(careConsents.id, id));
+      if (!grant || grant.status !== "accordé" || grant.revokedAt || grant.expiresAt <= new Date()) return fail("Autorisation introuvable ou inactive.");
+      const canModify = body.canModify === undefined ? grant.canModify : body.canModify === true;
+      const canViewDocuments = body.canViewDocuments === undefined ? grant.canViewDocuments : body.canViewDocuments === true;
+      const [updated] = await db.update(careConsents).set({ canModify, canViewDocuments }).where(and(eq(careConsents.id, id), eq(careConsents.patientId, user.id), eq(careConsents.status, "accordé"), isNull(careConsents.revokedAt), gt(careConsents.expiresAt, new Date()))).returning({ id: careConsents.id });
+      if (!updated) return fail("Autorisation inactive ou expirée.", 409);
       await writeAudit(user.id, "Permissions modifiées", `Consentement #${id}`, canModify ? "Modification autorisée" : "Modification retirée");
       return Response.json({ message: "Permissions mises à jour." });
     }
@@ -860,7 +968,7 @@ export async function POST(request: Request) {
       if (!record) return fail("Compte rendu introuvable.", 404);
       const blocked = await requireModify(user, record.patientId);
       if (blocked) return fail(`Modification refusée : ${blocked.reason}`, 403);
-      if (role === "hospital" && record.hospitalId !== user.hospitalId) return fail("Ce compte rendu appartient à un autre établissement.", 403);
+      if (record.hospitalId !== await careHospitalId(user)) return fail("Ce compte rendu appartient à un autre établissement.", 403);
 
       const description = asText(body.description);
       const notes = asText(body.details);
@@ -893,7 +1001,7 @@ export async function POST(request: Request) {
       await db.update(careConsents).set({ revokedAt: new Date() })
         .where(and(eq(careConsents.patientId, user.id), eq(careConsents.id, grant.id), isNull(careConsents.revokedAt)));
       await writeAudit(user.id, "Consentement révoqué", `Autorisation #${grant.id}`, "Effet immédiat");
-      return Response.json({ message: "Tous les accès actifs de ce professionnel ont été révoqués immédiatement." });
+      return Response.json({ message: "Cette autorisation a été révoquée. D’autres autorisations actives peuvent continuer à donner accès." });
     }
 
     if (action === "privacyRequest") {

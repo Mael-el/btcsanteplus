@@ -139,7 +139,7 @@ function IdentityCard({ data, toast }: Pick<ScreenProps, "data" | "toast">) {
           size={144}
           level="H"
           bgColor="#ffffff"
-          fgColor="#0f2a43"
+          fgColor="#0d3d31"
           marginSize={1}
         />
       </div>
@@ -405,13 +405,13 @@ function PatientOverview(props: ScreenProps) {
   ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 3);
 
   return <div className={patientStyles.home}>
-    <header className={patientStyles.welcome}>
+    <header className={patientStyles.welcome} data-rise>
       <div><p className={patientStyles.eyebrow}>MON ESPACE SANTÉ</p><h1>Bonjour, {firstName(data.user.fullName)}.</h1><p>Retrouvez ici l’essentiel de votre suivi.</p></div>
       <span><CalendarDays size={16} /> {longDate(new Date(data.serverTime))}</span>
     </header>
     <div className={patientStyles.layout}>
       <div className={patientStyles.column}>
-        <section className={patientStyles.appointmentCard} aria-labelledby="patient-next-appointment">
+        <section className={patientStyles.appointmentCard} aria-labelledby="patient-next-appointment" data-rise>
           <div className={patientStyles.cardHead}><div className={patientStyles.icon}><CalendarDays size={20} /></div><span>VOTRE SUIVI</span></div>
           <h2 id="patient-next-appointment">Prochain rendez-vous</h2>
           {next ? <div className={patientStyles.appointmentDetails}>
@@ -421,13 +421,13 @@ function PatientOverview(props: ScreenProps) {
           </div> : <p className={patientStyles.empty}>Vous n’avez pas de rendez-vous à venir.</p>}
           <div className={patientStyles.actions}><button type="button" className={patientStyles.primary} onClick={() => setBooking(true)}><Plus size={16} /> Prendre rendez-vous</button><button type="button" className={patientStyles.lightLink} onClick={() => go("appointments")}>Voir mes rendez-vous <ArrowRight size={16} /></button></div>
         </section>
-        <section className={patientStyles.card} aria-labelledby="patient-recent">
+        <section className={patientStyles.card} aria-labelledby="patient-recent" data-rise>
           <div className={patientStyles.sectionHead}><div><p className={patientStyles.eyebrow}>MON DOSSIER</p><h2 id="patient-recent">Activité récente</h2><p>Les dernières informations enregistrées dans votre dossier.</p></div><button type="button" onClick={() => go("records")}>Voir le dossier <ArrowRight size={15} /></button></div>
           {updates.length ? <div className={patientStyles.updates}>{updates.map((item) => <button className={patientStyles.update} type="button" key={item.key} onClick={() => go(item.page)}><span className={patientStyles.updateIcon}><FileHeart size={18} /></span><span><strong>{item.title}</strong><small>{item.kind} · {shortDate(item.date)}</small></span><ChevronRight size={17} /></button>)}</div> : <div className={patientStyles.emptyBox}><FileHeart size={22} /><div><strong>Votre dossier est encore vide</strong><p>Vos informations de santé apparaîtront ici lorsqu’elles seront enregistrées.</p></div></div>}
         </section>
       </div>
       <div className={patientStyles.column}>
-        <section className={patientStyles.card} aria-labelledby="patient-shortcuts">
+        <section className={patientStyles.card} aria-labelledby="patient-shortcuts" data-rise="right">
           <p className={patientStyles.eyebrow}>ACCÈS RAPIDE</p><h2 id="patient-shortcuts">Mon dossier médical</h2><p className={patientStyles.muted}>Retrouvez vos documents et votre suivi au même endroit.</p>
           <div className={patientStyles.shortcuts}>
             <button type="button" onClick={() => go("prescriptions")}><span><Pill size={19} /> Ordonnances</span><ChevronRight size={16} /></button>
@@ -435,7 +435,7 @@ function PatientOverview(props: ScreenProps) {
             <button type="button" onClick={() => go("history")}><span><ClipboardList size={19} /> Historique des soins</span><ChevronRight size={16} /></button>
           </div>
         </section>
-        <section className={patientStyles.privacyCard}><ShieldCheck size={20} /><div><h2>Vous gardez le contrôle</h2><p>Consultez les autorisations de partage de votre dossier.</p><button type="button" onClick={() => go("privacy")}>Confidentialité et droits <ArrowRight size={15} /></button></div></section>
+        <section className={patientStyles.privacyCard} data-rise="right"><ShieldCheck size={20} /><div><h2>Vous gardez le contrôle</h2><p>Consultez les autorisations de partage de votre dossier.</p><button type="button" onClick={() => go("privacy")}>Confidentialité et droits <ArrowRight size={15} /></button></div></section>
         <button type="button" className={patientStyles.emergency} onClick={openEmergency}><HeartPulse size={19} /><span><strong>Besoin d’une aide urgente ?</strong><small>Voir les numéros d’urgence</small></span><ChevronRight size={16} /></button>
       </div>
     </div>
@@ -503,7 +503,7 @@ function PatientProfile({ data, act, toast }: ScreenProps) {
         subtitle="Consultez et mettez à jour vos informations personnelles et coordonnées de santé."
       />
 
-      <div className="profile-overview-card">
+      <div className="profile-overview-card" data-rise>
         <div className="profile-overview-left">
           <Avatar name={form.fullName} size={70} />
           <div className="profile-overview-meta">
