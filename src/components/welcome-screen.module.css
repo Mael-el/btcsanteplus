@@ -1751,6 +1751,145 @@
 .bentoCard:nth-child(4).inView,
 .flowNode:nth-child(5).inView { animation-delay: 0ms, 2.8s; }
 
+/* === BLOCS CARRÉS & CUBIQUES ANDROID (#cubes) === */
+.cubeSection {
+  background: linear-gradient(180deg, #effaf3 0%, #f7fcf9 100%);
+  border-bottom: 1px solid var(--home-line);
+}
+.cubeInner {
+  max-width: 1320px;
+  margin: auto;
+  padding: 56px 34px;
+}
+.cubeHead {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+.cubeHead h2 {
+  font-size: clamp(24px, 3vw, 36px);
+  font-weight: 800;
+  letter-spacing: -.03em;
+  margin: 0;
+  line-height: 1.15;
+}
+.cubeHead h2 em {
+  font-style: normal;
+  background: linear-gradient(95deg, #0d8a58 0%, #22c55e 45%, #d99b00 72%, #0d8a58 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gradientTextFlow 5.6s linear infinite;
+}
+.androidCubeGrid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 16px;
+}
+.androidCube {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1 / 1;
+  padding: 16px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, #ffffff 0%, #edf9f1 100%);
+  border: 1.5px solid var(--home-line);
+  border-bottom-width: 5px;
+  border-bottom-color: #93cfa8;
+  box-shadow: 0 14px 26px -16px rgba(4, 25, 18, .28), inset 0 1.5px 0 rgba(255, 255, 255, .95);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: var(--home-ink);
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform .18s cubic-bezier(.22,1.28,.36,1), box-shadow .2s ease, border-color .2s ease;
+}
+.androidCube::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(74, 222, 128, .22), rgba(242, 183, 5, .08) 45%, transparent 72%);
+  opacity: 0;
+  transition: opacity .24s ease;
+  pointer-events: none;
+  z-index: 0;
+}
+.androidCube > * { position: relative; z-index: 1; }
+.androidCubeDark {
+  background:
+    radial-gradient(95% 95% at 100% 0%, rgba(242, 183, 5, .18) 0%, transparent 56%),
+    linear-gradient(155deg, #041912 0%, #093626 62%, #0f563d 100%);
+  border-color: rgba(74, 222, 128, .32);
+  border-bottom-width: 5px;
+  border-bottom-color: #0e7a4d;
+  color: #ffffff;
+  box-shadow: 0 18px 34px -18px rgba(4, 25, 18, .65), inset 0 1.5px 0 rgba(255, 255, 255, .16);
+}
+.cubeTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cubeIcon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #0d7a4f, #18a957);
+  color: #ffffff;
+  box-shadow: 0 6px 14px -6px rgba(14, 138, 88, .55);
+  animation: iconDance3D 4.8s ease-in-out infinite;
+}
+.androidCubeDark .cubeIcon {
+  background: rgba(74, 222, 128, .18);
+  border: 1px solid rgba(74, 222, 128, .35);
+  color: #86efac;
+  box-shadow: none;
+}
+.cubeNum {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .1em;
+  color: #0d7a4f;
+}
+.androidCubeDark .cubeNum { color: #86efac; }
+.cubeBody {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.cubeBody strong {
+  font-size: 15.5px;
+  font-weight: 800;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.cubeBody small {
+  font-size: 12px;
+  color: var(--home-muted);
+  line-height: 1.3;
+}
+.androidCubeDark .cubeBody small { color: #bfe3ce; }
+.cubeArrow {
+  align-self: flex-end;
+  color: #0d8a58;
+  transition: transform .2s ease;
+}
+.androidCubeDark .cubeArrow { color: #fde047; }
+.androidCube:active {
+  transform: translateY(4px) scale(.97) !important;
+  border-bottom-width: 2px;
+}
+.androidCube:nth-child(2).inView { animation-delay: 0ms, 1.1s; }
+.androidCube:nth-child(3).inView { animation-delay: 0ms, 1.8s; }
+.androidCube:nth-child(4).inView { animation-delay: 0ms, 2.5s; }
+.androidCube:nth-child(5).inView { animation-delay: 0ms, 3.2s; }
+.androidCube:nth-child(6).inView { animation-delay: 0ms, 3.9s; }
+
 /* Mobile controls sur ScrollStory & mobileNav */
 .storyMobileTabs {
   display: none;
@@ -1796,6 +1935,16 @@
   display: none;
 }
 
+:global(html[data-theme="dark"]) .cubeSection { background: #03150e; border-color: #1d543d; }
+:global(html[data-theme="dark"]) .androidCube:not(.androidCubeDark) {
+  background: linear-gradient(155deg, #09241a 0%, #0d3325 100%);
+  border-color: #1f5c43;
+  border-bottom-color: #16a34a;
+  color: #eaf9f0;
+  box-shadow: 0 18px 34px -18px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(134, 239, 172, .16);
+}
+:global(html[data-theme="dark"]) .cubeBody small { color: #b7dec8; }
+:global(html[data-theme="dark"]) .cubeNum, :global(html[data-theme="dark"]) .cubeArrow { color: #4ade80; }
 :global(html[data-theme="dark"]) .statsBar { background: #041710; border-color: #1d543d; }
 :global(html[data-theme="dark"]) .statTile { background: linear-gradient(135deg, #082419 0%, #0b2d1f 100%); border-color: #1f5c43; }
 :global(html[data-theme="dark"]) .statTile strong { color: #4ade80; }
@@ -1829,6 +1978,8 @@
 :global(html[data-theme="dark"]) .faqIntro .textLink, :global(html[data-theme="dark"]) .faqIntro h2 em { color: #4ade80; }
 
 @media(max-width:1040px) {
+  .cubeInner { padding: 48px 26px; }
+  .androidCubeGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .statsInner { grid-template-columns: 1fr; padding: 22px 26px; }
   .bentoGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bentoHero, .bentoWide { grid-column: span 2; }
@@ -1847,11 +1998,26 @@
 }
 
 @media(max-width:720px) {
-  .bentoGrid { grid-template-columns: 1fr; }
-  .bentoHero, .bentoWide { grid-column: span 1; }
+  .cubeInner { padding: 40px 16px; }
+  .androidCubeGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .androidCube { padding: 14px; border-radius: 18px; }
+  .cubeBody strong { font-size: 15px; }
+  .statsInner { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 18px 16px; }
+  .statTile { padding: 15px; border-radius: 16px; border-bottom-width: 4px; }
+  .statTile:last-child { grid-column: span 2; }
+  .bentoGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .bentoCard { padding: 16px; border-radius: 18px; border-bottom-width: 4px; }
+  .bentoCard:not(.bentoHero):not(.bentoWide) { aspect-ratio: 1 / 1.05; min-width: 0; }
+  .bentoCard:not(.bentoHero):not(.bentoWide) h3 { font-size: 16px; }
+  .bentoCard:not(.bentoHero):not(.bentoWide) p { font-size: 12.5px; line-height: 1.42; }
+  .bentoHero, .bentoWide { grid-column: span 2; }
   .bentoWide { grid-template-columns: 1fr; }
-  .flowGrid { grid-template-columns: 1fr; }
-  .ecosystemInner { padding: 54px 20px; }
+  .bentoTag { font-size: 9.5px; padding: 4px 7px; }
+  .flowGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .flowNode { aspect-ratio: 1 / 1; padding: 14px; border-radius: 18px; border-bottom-width: 4px; min-width: 0; }
+  .flowNode h3 { font-size: 15.5px; }
+  .flowNode p { font-size: 12px; margin-bottom: 4px; }
+  .ecosystemInner { padding: 54px 16px; }
   .flowDetailPanel { padding: 20px; }
   .processTabs {
     display: flex;
@@ -1916,8 +2082,9 @@
 
 @media (hover:hover) and (pointer:fine) {
   .primaryButton:hover::after, .headerButton:hover::after { animation: buttonSheen .75s ease forwards; }
-  .serviceCard:hover, .bentoCard:hover, .trustCard:hover { transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-6px) scale(1.015); box-shadow: 0 24px 44px -16px rgba(8, 62, 42, .34); border-color: #18a957; }
-  .bentoCard:hover::after, .trustCard:hover::after { opacity: 1; }
+  .serviceCard:hover, .bentoCard:hover, .trustCard:hover, .androidCube:hover { transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-6px) scale(1.015); box-shadow: 0 24px 44px -16px rgba(8, 62, 42, .34); border-color: #18a957; }
+  .bentoCard:hover::after, .trustCard:hover::after, .androidCube:hover::after { opacity: 1; }
+  .androidCube:hover .cubeArrow { transform: translate(3px, -3px); }
   .flowNode:hover { transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-5px) scale(1.015); border-color: #4ade80; }
   .statTile:hover { transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-5px) scale(1.015); border-color: #18a957; box-shadow: 0 20px 34px -18px rgba(8, 62, 42, .34); }
   .processShowcase:hover, .security:hover, .finalPanel:hover { box-shadow: 0 28px 54px -20px rgba(4, 25, 18, .72); border-color: rgba(74, 222, 128, .48); }

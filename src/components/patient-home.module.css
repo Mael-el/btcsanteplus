@@ -225,7 +225,36 @@
 }
 
 @media (max-width: 850px) { .layout { grid-template-columns: 1fr; } }
-@media (max-width: 560px) { .quickGrid { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .summaryStrip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+  .summaryTile {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    aspect-ratio: 1 / .92;
+    padding: 15px;
+    border-radius: 17px;
+    border-bottom-width: 4px;
+    border-bottom-color: color-mix(in srgb, var(--brand) 42%, var(--border));
+    box-shadow: 0 12px 24px -16px rgba(4, 25, 18, .25), inset 0 1px 0 rgba(255, 255, 255, .45);
+    min-width: 0;
+  }
+  .summaryTile:active, .quickTile:active { transform: translateY(3px) scale(.97) !important; border-bottom-width: 2px; }
+  .quickGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .quickTile {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    aspect-ratio: 1 / .92;
+    padding: 14px;
+    border-radius: 16px;
+    border-bottom-width: 4px;
+    border-bottom-color: color-mix(in srgb, var(--brand) 36%, var(--border));
+    min-width: 0;
+  }
+  .quickTile strong { font-size: 14px; }
+  .quickTile small { font-size: 12px; }
+}
 @media (max-width: 480px) { .sectionHead { flex-direction: column; } .actions { align-items: stretch; flex-direction: column; } .lightLink { align-self: flex-start; } .dossierNav { gap: 4px; } .dossierNav button { padding-inline: 10px; font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) {
   .welcome, .appointmentCard, .card, .privacyCard, .emergency, .summaryTile, .summaryTile > span:first-child, .quickTile, .update, .appointmentCard::before, .appointmentCard::after, .emergency > svg:first-child, .emergency:hover > svg:first-child { animation: none !important; }

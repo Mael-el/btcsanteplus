@@ -14189,6 +14189,27 @@ html[data-theme="dark"] .content-area .card {
 }
 
 @media (max-width: 640px) {
+  .metrics-grid,
+  .blood-grid,
+  .quick-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px;
+  }
+
+  .metric-card,
+  .blood-card {
+    aspect-ratio: 1 / .92;
+    padding: 15px;
+    border-radius: 17px;
+    border-bottom-width: 4px;
+    border-bottom-color: color-mix(in srgb, var(--brand) 40%, var(--border));
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
   .tabs {
     display: flex;
     flex-wrap: nowrap;
@@ -14216,7 +14237,8 @@ html[data-theme="dark"] .content-area .card {
   .quick-pick-chip:active,
   .agenda-row:active,
   .prescription-item:active {
-    transform: scale(.98);
+    transform: translateY(3px) scale(.97);
+    border-bottom-width: 2px;
   }
 }
 

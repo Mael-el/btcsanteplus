@@ -157,6 +157,15 @@ const fieldVoices = [
   },
 ] as const;
 
+const androidCubes = [
+  { label: "Dossier", sub: "Historique & soins", tag: "01", href: "#piliers", tone: "dark", icon: FileHeart },
+  { label: "QR NPI", sub: "Carte santé", tag: "02", href: "#fonctionnalites", tone: "light", icon: QrCode },
+  { label: "Rendez-vous", sub: "Prise rapide", tag: "03", href: "#fonctionnement", tone: "light", icon: CalendarDays },
+  { label: "Ordonnances", sub: "PDF & alertes", tag: "04", href: "#fonctionnalites", tone: "dark", icon: Pill },
+  { label: "Urgences", sub: "Sang & secours", tag: "05", href: "#ecosysteme", tone: "light", icon: Droplets },
+  { label: "Annuaire GPS", sub: "Centres proches", tag: "06", href: "/annuaire", tone: "dark", icon: MapPin },
+] as const;
+
 const faqItems = [
   {
     question: "L’inscription sur BTCsanté+ est-elle gratuite pour les patients ?",
@@ -528,7 +537,7 @@ export function WelcomeScreen({
     const root = pageRef.current;
     if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let activeCard: HTMLElement | null = null;
-    const selector = `.${styles.serviceCard}, .${styles.statTile}, .${styles.processShowcase}, .${styles.security}, .${styles.finalPanel}, .${styles.heroVisual}, .${styles.bentoCard}, .${styles.flowNode}, .${styles.trustCard}`;
+    const selector = `.${styles.serviceCard}, .${styles.statTile}, .${styles.processShowcase}, .${styles.security}, .${styles.finalPanel}, .${styles.heroVisual}, .${styles.bentoCard}, .${styles.flowNode}, .${styles.trustCard}, .${styles.androidCube}`;
 
     const resetCard = (card: HTMLElement | null) => {
       if (!card) return;
@@ -790,6 +799,54 @@ export function WelcomeScreen({
             <AnimatedStat target={100} suffix=" %" label="Contrôle patient" sub="Chaque accès au dossier exige votre accord explicite." />
             <AnimatedStat target={24} suffix=" / 7" label="Accès continu" sub="Consultez vos ordonnances et votre QR NPI à tout moment." />
             <AnimatedStat target={4} suffix=" espaces" label="Parcours dédiés" sub="Patient, médecin, établissement et équipe de soins." />
+          </div>
+        </section>
+
+        <section className={styles.cubeSection} aria-label="Accès rapides cubiques">
+          <div className={styles.cubeInner}>
+            <div className={styles.cubeHead} data-reveal="up">
+              <span className={styles.sectionLabel}>FORMAT MOBILE ANDROID · ACCÈS CUBIQUES</span>
+              <h2>Vos modules essentiels en <em>blocs carrés 3D.</em></h2>
+            </div>
+            <div className={styles.androidCubeGrid}>
+              {androidCubes.map((cube, idx) => {
+                const CubeIcon = cube.icon;
+                const isExternalRoute = cube.href.startsWith("/");
+                const cardClass = `${styles.androidCube} ${cube.tone === "dark" ? styles.androidCubeDark : ""}`;
+                const inner = (
+                  <>
+                    <div className={styles.cubeTop}>
+                      <span className={styles.cubeIcon}><CubeIcon size={22} /></span>
+                      <span className={styles.cubeNum}>{cube.tag}</span>
+                    </div>
+                    <div className={styles.cubeBody}>
+                      <strong>{cube.label}</strong>
+                      <small>{cube.sub}</small>
+                    </div>
+                    <span className={styles.cubeArrow}><ArrowUpRight size={15} /></span>
+                  </>
+                );
+                return isExternalRoute ? (
+                  <Link
+                    key={cube.label}
+                    href={cube.href}
+                    data-reveal={idx % 2 === 0 ? "left" : "right"}
+                    className={cardClass}
+                  >
+                    {inner}
+                  </Link>
+                ) : (
+                  <a
+                    key={cube.label}
+                    href={cube.href}
+                    data-reveal={idx % 2 === 0 ? "left" : "right"}
+                    className={cardClass}
+                  >
+                    {inner}
+                  </a>
+                );
+              })}
+            </div>
           </div>
         </section>
 
