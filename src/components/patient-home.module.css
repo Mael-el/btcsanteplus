@@ -1,10 +1,11 @@
 .home { max-width: 1260px; margin: 0 auto; color: var(--ink); }
 .welcome { position: relative; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px 20px; margin-bottom: 24px; }
+.welcome > div { display: grid; gap: 4px; min-width: 0; }
 .welcome h1 { margin: 0 0 6px; font-family: var(--font-heading), sans-serif; font-size: clamp(26px, 3vw, 36px); font-weight: 800; letter-spacing: -.035em; line-height: 1.15; }
 .welcome p:not(.eyebrow) { margin: 0; color: var(--muted); font-size: 15.5px; }
 .welcome > span { display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px; border: 1px solid var(--brand-soft-line); border-radius: 999px; background: var(--brand-soft); color: var(--ink); font-size: 14px; font-weight: 700; }
 .welcome > span svg { color: var(--brand); }
-.eyebrow { display: inline-flex; align-items: center; gap: 7px; margin: 0 0 8px; color: var(--brand); font-size: 12px; font-weight: 800; letter-spacing: .12em; }
+.eyebrow { display: flex; width: fit-content; align-items: center; gap: 7px; margin: 0 0 4px; color: var(--brand); font-size: 12px; font-weight: 800; letter-spacing: .12em; }
 .summaryStrip { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 14px; margin-bottom: 22px; }
 .summaryTile {
   position: relative;

@@ -235,8 +235,10 @@
   border-radius: 10px;
   box-shadow: 0 6px 14px -8px rgba(14, 138, 88, .45);
 }
-.serviceCard h3 { font-size: 25px; letter-spacing: -.03em; line-height: 1.2; margin: 22px 0 10px; font-weight: 800; }
+.serviceCard h3 { font-size: 25px; letter-spacing: -.03em; line-height: 1.2; margin: 22px 0 10px; font-weight: 800; color: var(--home-ink); }
 .serviceCard p { color: #315446; font-size: 15px; line-height: 1.65; margin: 0 0 22px; }
+.serviceCard.patientCard h3 { color: #ffffff; }
+.serviceCard.patientCard p { color: #d1ece0; }
 .cardLink { background: none; border: 0; padding: 0; margin-top: auto; align-self: flex-start; color: #0a6b45; font-size: 15px; }
 
 /* SECTION ÉTAPES */
@@ -291,7 +293,7 @@
   box-shadow: 0 20px 44px -22px rgba(4, 25, 18, .58);
 }
 .lightLabel { color: #86efac; }
-.securityCopy h2 { font-size: clamp(28px, 3.3vw, 42px); line-height: 1.16; letter-spacing: -.03em; margin: 16px 0; max-width: 500px; font-weight: 800; }
+.securityCopy h2 { font-size: clamp(28px, 3.3vw, 42px); line-height: 1.16; letter-spacing: -.03em; margin: 16px 0; max-width: 500px; font-weight: 800; color: #ffffff; }
 .securityCopy > p { color: #cde8d8; line-height: 1.75; font-size: 16px; max-width: 480px; }
 .whiteLink { display: inline-flex; gap: 8px; align-items: center; margin-top: 20px; font-size: 15px; font-weight: 800; color: #fde047 !important; }
 .securityList { display: grid; gap: 6px; }
@@ -1312,6 +1314,7 @@
   margin: 6px 0 0;
   line-height: 1.2;
 }
+.bentoDark h3 { color: #ffffff; }
 .bentoCard p {
   font-size: 14.8px;
   line-height: 1.65;

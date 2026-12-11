@@ -26,11 +26,12 @@
 .headerActions b, .nav b { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: linear-gradient(135deg, #16a34a, #0d7a4f); color: #ffffff; font-size: 13px; }
 .main { max-width: 1120px; margin: auto; padding: 36px 24px 80px; }
 .welcome { position: relative; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px 20px; align-items: end; }
+.welcome > div { display: grid; gap: 4px; min-width: 0; }
 .welcome h1 { margin: 0; font-size: clamp(26px, 3.4vw, 38px); font-weight: 800; letter-spacing: -.035em; line-height: 1.15; }
 .welcome p:not(.eyebrow), .welcome > span { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
 .welcome > span { display: inline-flex; gap: 8px; align-items: center; padding: 7px 13px; border: 1px solid var(--brand-soft-line); border-radius: 999px; background: var(--brand-soft); color: var(--ink); font-weight: 700; font-size: 14px; }
 .welcome > span svg { color: var(--brand); }
-.eyebrow { display: inline-flex; align-items: center; gap: 7px; margin: 0 0 8px; color: var(--brand); font-weight: 800; letter-spacing: .12em; font-size: 12px; }
+.eyebrow { display: flex; width: fit-content; align-items: center; gap: 7px; margin: 0 0 4px; color: var(--brand); font-weight: 800; letter-spacing: .12em; font-size: 12px; }
 .nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 26px 0 22px; border-bottom: 1px solid var(--border); }
 .nav button { display: flex; gap: 8px; align-items: center; padding: 11px 14px; border: 0; border-bottom: 2.5px solid transparent; background: none; color: var(--muted); font: inherit; font-size: 15px; font-weight: 750; cursor: pointer; transition: color .18s ease, border-color .18s ease; }
 .nav button[aria-current] { color: var(--brand); border-color: var(--brand); }

@@ -112,7 +112,7 @@
   border-radius: 16px;
   background: var(--surface);
   box-shadow: var(--shadow-xs);
-  transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+  transition: border-color .22s ease, box-shadow .22s ease;
 }
 .featured {
   border-color: rgba(74, 222, 128, .35);
@@ -130,7 +130,8 @@
 .planTop { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .planIcon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 11px; background: linear-gradient(135deg, #0d7a4f, #18a957); color: #ffffff; }
 .audience { color: var(--brand); font-size: 13px; font-weight: 800; letter-spacing: .04em; }
-.planCard h3 { margin: 20px 0 5px; font-family: var(--font-heading), sans-serif; font-size: 25px; letter-spacing: -.03em; font-weight: 800; }
+.planCard h3 { margin: 20px 0 5px; font-family: var(--font-heading), sans-serif; font-size: 25px; letter-spacing: -.03em; font-weight: 800; color: var(--ink); }
+.planCard.featured h3, .planCard.featured .price strong, .planCard.featured .price span { color: #ffffff; }
 .planDescription { margin: 0; color: var(--muted); font-size: 15px; }
 .price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; margin: 22px 0 0; }
 .price strong { font-family: var(--font-heading), sans-serif; font-size: 44px; line-height: 1; letter-spacing: -.04em; }
@@ -143,7 +144,7 @@
 .planCta, .featuredCta { width: 100%; margin-top: auto; }
 .planCta { border-color: var(--border-strong); color: var(--ink); background: var(--surface); box-shadow: none; }
 .planCta:hover { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); }
-.planNote { margin: 16px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.planNote { position: relative; z-index: 1; margin: 26px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
 
 /* COMMENT ÇA MARCHE */
 .howSection { background: linear-gradient(180deg, var(--brand-soft) 0%, var(--surface-2) 100%); border-block: 1px solid var(--brand-soft-line); scroll-margin-top: 20px; }

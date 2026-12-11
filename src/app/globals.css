@@ -950,10 +950,11 @@ svg {
 .app-footer {
   border-top: 1px solid var(--border-2);
   margin-top: 38px;
-  padding-top: 20px;
+  padding: 20px 128px 10px 0;
   color: var(--ink-2);
   font-size: 14px;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 15px
 }
@@ -3149,7 +3150,7 @@ svg {
   font-size: 15px
 }
 
-.settings-avatar-row span {
+.settings-avatar-row span:not(.avatar) {
   display: block;
   color: var(--ink-2);
   font-size: 13px;
@@ -5604,6 +5605,7 @@ svg {
 
   .app-footer {
     flex-direction: column;
+    padding-right: 0;
     font-size: 13px
   }
 
@@ -12850,14 +12852,14 @@ body {
 /* Révélations 3D intenses au défilement : le contenu reste visible si JavaScript est absent. */
 .js-motion [data-rise] {
   opacity: 0;
-  transform: perspective(1000px) translate3d(0, 52px, 0) rotateX(9deg) scale(.9);
+  transform: perspective(1000px) translate3d(0, 18px, 0) rotateX(4deg) scale(.97);
   transition: opacity .56s cubic-bezier(.16, 1, .3, 1), transform var(--reveal-duration) var(--reveal-ease);
   transition-delay: var(--reveal-delay, 0ms);
 }
 
-.js-motion [data-rise="left"] { transform: perspective(1000px) translate3d(-62px, 18px, 0) rotateY(8deg) scale(.92); }
-.js-motion [data-rise="right"] { transform: perspective(1000px) translate3d(62px, 18px, 0) rotateY(-8deg) scale(.92); }
-.js-motion [data-rise="zoom"] { transform: perspective(1000px) translate3d(0, 22px, 0) scale(.84); }
+.js-motion [data-rise="left"] { transform: perspective(1000px) translate3d(-28px, 12px, 0) rotateY(4deg) scale(.96); }
+.js-motion [data-rise="right"] { transform: perspective(1000px) translate3d(28px, 12px, 0) rotateY(-4deg) scale(.96); }
+.js-motion [data-rise="zoom"] { transform: perspective(1000px) translate3d(0, 14px, 0) scale(.92); }
 
 .js-motion [data-rise].is-revealed {
   opacity: 1;
@@ -13419,16 +13421,45 @@ html[data-theme="dark"] .topbar {
   z-index: 1;
 }
 
+.profile-overview-card h2,
+.profile-overview-card h3,
+.record-summary h2,
+.record-summary h3,
+.report-header h2,
+.assistant-welcome h2,
+.assistant-welcome h3,
+.assistant-clinical-card h3 {
+  color: #ffffff;
+}
+
 .profile-overview-meta p,
 .record-summary p,
 .report-header p,
-.assistant-clinical-card p {
+.assistant-clinical-card p,
+.assistant-welcome p {
   color: #cde8d8;
 }
 
 .report-header span,
 .assistant-clinical-top {
   color: #86efac;
+}
+
+.assistant-clinical-card li {
+  color: #e4f7ec;
+}
+
+.assistant-clinical-card li svg {
+  color: #4ade80;
+}
+
+.assistant-clinical-card .clinical-disclaimer {
+  color: #bde3cd;
+  border-top-color: rgba(74, 222, 128, .24);
+}
+
+.assistant-clinical-card .clinical-disclaimer svg {
+  color: #fde047;
 }
 
 .record-summary-icon {
