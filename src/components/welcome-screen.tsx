@@ -39,6 +39,7 @@ import {
 import { AuthModal } from "@/components/auth-modal";
 import { InstallAppButton } from "@/components/pwa";
 import { PushNotificationControls } from "@/components/push-notifications";
+import { ThemeMenuSwitch } from "@/components/theme-toggle";
 import styles from "./welcome-screen.module.css";
 
 const storyChapters = [
@@ -733,6 +734,9 @@ export function WelcomeScreen({
                 <Phone size={15} />
                 <span>Contact</span>
               </Link>
+              <div className={styles.mobileNavTheme}>
+                <ThemeMenuSwitch />
+              </div>
               <div className={styles.mobileNavActions}>
                 <button
                   type="button"
