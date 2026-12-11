@@ -86,6 +86,20 @@ export function ScrollReveal() {
       });
     };
 
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      const target = (event.target as HTMLElement | null)?.closest<HTMLElement>(
+        ".card, .metric-card, .service-card, .blood-card, .doctor-card, .location-card, .hospital-card"
+      );
+      if (!target) return;
+      const rect = target.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const x = ((event.clientX - rect.left) / rect.width) * 100;
+      const y = ((event.clientY - rect.top) / rect.height) * 100;
+      target.style.setProperty("--spot-x", `${x.toFixed(1)}%`);
+      target.style.setProperty("--spot-y", `${y.toFixed(1)}%`);
+    };
+
     const onReducedChange = () => {
       if (reduced.matches) {
         root.classList.remove("js-motion");
@@ -102,6 +116,7 @@ export function ScrollReveal() {
     mutation.observe(document.body, { childList: true, subtree: true });
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
     reduced.addEventListener("change", onReducedChange);
 
     return () => {
@@ -111,6 +126,7 @@ export function ScrollReveal() {
       reduced.removeEventListener("change", onReducedChange);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
+      window.removeEventListener("pointermove", onPointerMove);
       if (frame) window.cancelAnimationFrame(frame);
       root.style.removeProperty("--scroll-progress");
       root.classList.remove("js-motion");

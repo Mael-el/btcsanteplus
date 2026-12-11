@@ -289,20 +289,22 @@ svg {
   border-radius: 50%;
 }
 
-/* Transitions de page / section (entrée 3D spring) */
+/* Transitions de page / section (entrée 3D spring + netteté focale) */
 .page-transition {
-  animation: page-fade .55s cubic-bezier(.22, 1.28, .36, 1);
+  animation: page-fade .6s cubic-bezier(.22, 1.28, .36, 1);
 }
 
 @keyframes page-fade {
   from {
     opacity: 0;
-    transform: perspective(1000px) translate3d(0, 26px, 0) rotateX(4deg) scale(.975);
+    filter: blur(4px);
+    transform: perspective(1200px) translate3d(0, 32px, 0) rotateX(6deg) scale(.96);
   }
 
   to {
     opacity: 1;
-    transform: perspective(1000px) none;
+    filter: blur(0);
+    transform: perspective(1200px) none;
   }
 }
 
@@ -13782,7 +13784,60 @@ html[data-theme="dark"] .topbar {
 }
 
 .content-area .card {
+  position: relative;
   animation: block-rise-3d .62s cubic-bezier(.22, 1.28, .36, 1) .08s backwards;
+}
+
+.content-area .card::after,
+.metric-card::after,
+.service-card::after,
+.blood-card::after,
+.doctor-card::after,
+.location-card::after,
+.hospital-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(340px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(34, 197, 94, .13), rgba(242, 183, 5, .05) 42%, transparent 72%);
+  opacity: 0;
+  transition: opacity .26s ease;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.content-area .card > *,
+.metric-card > *,
+.service-card > *,
+.blood-card > *,
+.doctor-card > *,
+.location-card > *,
+.hospital-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .content-area .card:hover::after,
+  .metric-card:hover::after,
+  .service-card:hover::after,
+  .blood-card:hover::after,
+  .doctor-card:hover::after,
+  .location-card:hover::after,
+  .hospital-card:hover::after {
+    opacity: 1;
+  }
+
+  .metric-card:hover,
+  .service-card:hover,
+  .blood-card:hover,
+  .doctor-card:hover,
+  .location-card:hover,
+  .hospital-card:hover {
+    transform: perspective(900px) translateY(-5px) rotateX(2deg) scale(1.012);
+    box-shadow: 0 20px 38px -18px rgba(4, 25, 18, .32);
+    border-color: var(--brand);
+  }
 }
 
 .content-area .card:nth-of-type(2) { animation-delay: 140ms; }

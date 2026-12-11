@@ -124,8 +124,25 @@
   color: #86efac;
 }
 .hero h1 { max-width: 620px; font-size: clamp(34px, 4.5vw, 56px); letter-spacing: -.03em; line-height: 1.09; margin: 20px 0 18px; font-weight: 800; color: #ffffff; }
-.hero h1 em { color: #4ade80; font-style: normal; }
-.sectionTop h2 em { color: #0e8a58; font-style: normal; }
+.hero h1 em {
+  font-style: normal;
+  background: linear-gradient(95deg, #4ade80 0%, #a7f3d0 35%, #f2b705 65%, #4ade80 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gradientTextFlow 5.2s linear infinite;
+}
+.sectionTop h2 em,
+.faqIntro h2 em {
+  font-style: normal;
+  background: linear-gradient(95deg, #0d8a58 0%, #22c55e 45%, #d99b00 72%, #0d8a58 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gradientTextFlow 6s linear infinite;
+}
 .heroCopy > p { max-width: 500px; color: #cde8d8; line-height: 1.7; font-size: 16.5px; }
 .heroActions { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; margin-top: 28px; }
 .textLink, .cardLink { display: inline-flex; gap: 8px; align-items: center; font-weight: 800; font-size: 14.5px; }
@@ -530,6 +547,53 @@
   50% { box-shadow: 0 12px 24px -6px rgba(34, 197, 94, .75), 0 0 0 8px rgba(74, 222, 128, 0); }
 }
 
+@keyframes gradientTextFlow {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 220% 50%; }
+}
+@keyframes orbFloatA {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(42px, -28px, 0) scale(1.16); }
+}
+@keyframes orbFloatB {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-36px, 26px, 0) scale(1.14); }
+}
+@keyframes radarPulse {
+  0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, .55); }
+  70% { box-shadow: 0 0 0 16px rgba(74, 222, 128, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+}
+@keyframes progressShimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+.heroGlowOrbA,
+.heroGlowOrbB {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(48px);
+  pointer-events: none;
+  z-index: 0;
+}
+.heroGlowOrbA {
+  width: 340px;
+  height: 340px;
+  top: 12%;
+  left: 34%;
+  background: radial-gradient(circle, rgba(34, 197, 94, .28) 0%, transparent 72%);
+  animation: orbFloatA 9s ease-in-out infinite;
+}
+.heroGlowOrbB {
+  width: 280px;
+  height: 280px;
+  bottom: 8%;
+  right: 12%;
+  background: radial-gradient(circle, rgba(242, 183, 5, .18) 0%, transparent 72%);
+  animation: orbFloatB 11s ease-in-out infinite;
+}
+
 .hero::before {
   content: "";
   position: absolute;
@@ -561,8 +625,19 @@
 .heroCopy > p { animation: riseGentle .72s cubic-bezier(.22,1.28,.36,1) .22s backwards; }
 .heroActions { animation: kineticZoom .72s cubic-bezier(.22,1.28,.36,1) .32s backwards; }
 .heroFoot { animation: riseGentle .72s cubic-bezier(.22,1.28,.36,1) .42s backwards; }
-.heroVisual { animation: kineticRight .85s cubic-bezier(.22,1.28,.36,1) .16s backwards; }
-.heroImage { animation: heroZoomBreath 14s ease-in-out infinite; }
+.heroVisual {
+  animation: kineticRight .85s cubic-bezier(.22,1.28,.36,1) .16s backwards;
+  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform .18s ease-out;
+}
+.heroImage {
+  transform: translate3d(0, var(--hero-parallax, 0px), 0) scale(1.06);
+  transition: transform .15s linear;
+  will-change: transform;
+}
+.visualIcon {
+  animation: radarPulse 2.4s ease-out infinite;
+}
 .visualNote { animation: gentleFloat 4.6s ease-in-out infinite; }
 .visualBadge {
   position: absolute;
@@ -588,25 +663,55 @@
 .inView[data-reveal="right"] { animation-name: kineticRight; }
 .inView[data-reveal="zoom"] { animation-name: kineticZoom; }
 
-.cardIcon, .directoryIcon, .processShowcaseIcon {
+.cardIcon, .directoryIcon {
   animation: iconFloat 4.8s ease-in-out infinite;
 }
-
-.patientCard, .processShowcase, .security, .finalPanel {
-  overflow: hidden;
+.processShowcaseIcon {
+  animation: iconFloat 4.8s ease-in-out infinite, radarPulse 2.6s ease-out infinite;
 }
+
+.serviceCard, .statTile, .processShowcase, .security, .finalPanel {
+  position: relative;
+  overflow: hidden;
+  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform .22s cubic-bezier(.22,1.28,.36,1), box-shadow .24s ease, border-color .22s ease;
+}
+
+.serviceCard::after, .statTile::after, .processShowcase::after, .security::after, .finalPanel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), rgba(74, 222, 128, .18), rgba(242, 183, 5, .07) 42%, transparent 72%);
+  opacity: 0;
+  transition: opacity .26s ease;
+  pointer-events: none;
+  z-index: 0;
+}
+
+@media (hover:hover) and (pointer:fine) {
+  .serviceCard:hover::after,
+  .statTile:hover::after,
+  .processShowcase:hover::after,
+  .security:hover::after,
+  .finalPanel:hover::after {
+    opacity: 1;
+  }
+}
+
+.serviceCard > *, .statTile > *, .patientCard > *, .processShowcase > *, .security > *, .finalPanel > * {
+  position: relative;
+  z-index: 1;
+}
+
 .patientCard::before, .processShowcase::before, .security::before, .finalPanel::before {
   content: "";
   position: absolute;
   inset: 0;
   width: 38%;
-  background: linear-gradient(90deg, transparent, rgba(134, 239, 172, .12), transparent);
+  background: linear-gradient(90deg, transparent, rgba(134, 239, 172, .14), transparent);
   pointer-events: none;
-  animation: panelSweep 7s ease-in-out infinite;
-}
-.patientCard > *, .processShowcase > *, .security > *, .finalPanel > * {
-  position: relative;
-  z-index: 1;
+  animation: panelSweep 5.8s ease-in-out infinite;
 }
 
 .processHighlights li {
@@ -795,8 +900,10 @@
   display: block;
   height: 100%;
   border-radius: 99px;
-  background: linear-gradient(90deg, #4ade80, #f2b705);
-  transition: width .42s cubic-bezier(.16,1,.3,1);
+  background: linear-gradient(90deg, #4ade80 0%, #f2b705 50%, #4ade80 100%);
+  background-size: 200% auto;
+  animation: progressShimmer 2.8s linear infinite;
+  transition: width .46s cubic-bezier(.22,1.28,.36,1);
 }
 
 /* FAQ Accordéon animée */
@@ -1006,10 +1113,11 @@
 
 @media (hover:hover) and (pointer:fine) {
   .primaryButton:hover::after, .headerButton:hover::after { animation: buttonSheen .75s ease forwards; }
-  .serviceCard:hover { transform: translateY(-4px); box-shadow: 0 18px 36px -16px rgba(8, 62, 42, .28); border-color: #18a957; }
-  .statTile:hover { transform: translateY(-3px); border-color: #18a957; box-shadow: 0 14px 28px -18px rgba(8, 62, 42, .3); }
-  .processTab:hover:not(.processTabActive) { border-color: #18a957; transform: translateX(3px); }
-  .faqItem:hover:not(.faqItemOpen) { border-color: #18a957; }
+  .serviceCard:hover { transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-6px) scale(1.015); box-shadow: 0 24px 44px -16px rgba(8, 62, 42, .34); border-color: #18a957; }
+  .statTile:hover { transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-5px) scale(1.015); border-color: #18a957; box-shadow: 0 20px 34px -18px rgba(8, 62, 42, .34); }
+  .processShowcase:hover, .security:hover, .finalPanel:hover { box-shadow: 0 28px 54px -20px rgba(4, 25, 18, .72); border-color: rgba(74, 222, 128, .48); }
+  .processTab:hover:not(.processTabActive) { border-color: #18a957; transform: translateX(5px); }
+  .faqItem:hover:not(.faqItemOpen) { border-color: #18a957; transform: translateY(-2px); }
   .serviceCard svg, .roleCard svg { transition: transform .25s cubic-bezier(.16,1,.3,1); }
   .serviceCard:hover svg, .roleCard:hover svg { transform: scale(1.12) rotate(-4deg); }
   .patientCard:hover { box-shadow: 0 24px 48px -18px rgba(4, 25, 18, .75); border-color: #4ade80; }

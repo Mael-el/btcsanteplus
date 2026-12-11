@@ -312,12 +312,67 @@ export function WelcomeScreen({
   const pageRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let frame = 0;
     const onScroll = () => {
       setShowMobileDock(window.scrollY > 280);
+      if (reduced.matches || frame || !pageRef.current) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        if (!pageRef.current) return;
+        const shift = Math.min(80, window.scrollY * 0.12);
+        pageRef.current.style.setProperty("--hero-parallax", `${shift.toFixed(1)}px`);
+      });
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  useEffect(() => {
+    const root = pageRef.current;
+    if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let activeCard: HTMLElement | null = null;
+    const selector = `.${styles.serviceCard}, .${styles.statTile}, .${styles.processShowcase}, .${styles.security}, .${styles.finalPanel}, .${styles.heroVisual}`;
+
+    const resetCard = (card: HTMLElement | null) => {
+      if (!card) return;
+      card.style.removeProperty("--rx");
+      card.style.removeProperty("--ry");
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      const card = (event.target as HTMLElement | null)?.closest<HTMLElement>(selector);
+      if (activeCard && activeCard !== card) resetCard(activeCard);
+      activeCard = card || null;
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const px = (event.clientX - rect.left) / rect.width;
+      const py = (event.clientY - rect.top) / rect.height;
+      const rx = (0.5 - py) * 7;
+      const ry = (px - 0.5) * 7;
+      card.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
+      card.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
+      card.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
+      card.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
+    };
+
+    const onPointerLeave = () => {
+      resetCard(activeCard);
+      activeCard = null;
+    };
+
+    root.addEventListener("pointermove", onPointerMove, { passive: true });
+    root.addEventListener("pointerleave", onPointerLeave);
+    return () => {
+      root.removeEventListener("pointermove", onPointerMove);
+      root.removeEventListener("pointerleave", onPointerLeave);
+    };
   }, []);
 
   useEffect(() => {
@@ -435,6 +490,8 @@ export function WelcomeScreen({
       <main>
         <section className={styles.hero}>
           <div className={styles.heroOrbit} aria-hidden="true" />
+          <div className={styles.heroGlowOrbA} aria-hidden="true" />
+          <div className={styles.heroGlowOrbB} aria-hidden="true" />
           <div className={styles.heroInner}>
             <div className={styles.heroCopy}>
               <span className={styles.eyebrow}>
