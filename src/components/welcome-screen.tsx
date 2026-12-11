@@ -8,16 +8,23 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowUpRight,
+  Building2,
   CalendarDays,
   Check,
   ChevronDown,
   ClipboardList,
+  Compass,
+  Droplets,
   FileHeart,
+  FlaskConical,
   HeartPulse,
   Hospital,
   LockKeyhole,
   MapPin,
   Menu,
+  Pill,
+  QrCode,
+  Quote,
   ShieldCheck,
   Smartphone,
   Sparkles,
@@ -87,6 +94,66 @@ const processSteps = [
     summary: "Accordez un accès temporaire, ajustez les permissions de lecture ou modification, et révoquez n’importe quelle autorisation en un clic.",
     highlights: ["Consentement explicite et limité dans le temps", "Journal d’audit complet de chaque accès", "Export portable de votre dossier à tout moment"],
     icon: ShieldCheck,
+  },
+] as const;
+
+const ecosystemNodes = [
+  {
+    id: "patient",
+    tag: "CENTRE DU PARCOURS",
+    title: "Patient souverain",
+    subtitle: "Votre dossier, vos clés",
+    summary: "Consultez vos antécédents, constantes et ordonnances. Chaque accès d’un tiers requiert votre consentement explicite et révocable.",
+    chips: ["Carte QR NPI", "Consentement 1-clic", "Alertes & Rappels"],
+    icon: UserRound,
+  },
+  {
+    id: "doctor",
+    tag: "PRATIQUE CLINIQUE",
+    title: "Médecin & Soignant",
+    subtitle: "Vision clinique complète",
+    summary: "Rédigez des consultations structurées, contrôlez automatiquement les interactions médicamenteuses et suivez l’évolution des constantes.",
+    chips: ["Ordonnances PDF", "Alertes interactions", "Agenda temps réel"],
+    icon: Stethoscope,
+  },
+  {
+    id: "hospital",
+    tag: "GESTION HOSPITALIÈRE",
+    title: "Hôpital & Clinique",
+    subtitle: "Coordination & stocks",
+    summary: "Pilotez l’accueil par NPI, suivez les unités et lits disponibles, surveillez les réserves de sang et réduisez l’attente aux urgences.",
+    chips: ["Banque de sang", "Flux urgences", "Audit complet"],
+    icon: Building2,
+  },
+  {
+    id: "pharmacy",
+    tag: "CONTINUITÉ DE SOINS",
+    title: "Pharmacie & Labo",
+    subtitle: "Délivrance & résultats",
+    summary: "Réceptionnez les résultats biologiques dans le dossier patient et facilitez le retrait sécurisé des traitements prescrits.",
+    chips: ["Résultats chiffrés", "Annuaire géolocalisé", "Traçabilité"],
+    icon: FlaskConical,
+  },
+] as const;
+
+const fieldVoices = [
+  {
+    city: "Cotonou · Akpakpa",
+    role: "Patiente · Suivi maternité & bilan",
+    quote: "Je n’ai plus à chercher mes anciens carnets avant chaque consultation : mes ordonnances et mon QR NPI sont prêts sur mon téléphone.",
+    badge: "Dossier portable",
+  },
+  {
+    city: "Abomey-Calavi · Calavi Centre",
+    role: "Médecin généraliste",
+    quote: "La vérification immédiate des allergies et des interactions médicamenteuses sécurise chaque prescription, même lors des gardes chargées.",
+    badge: "Décision clinique",
+  },
+  {
+    city: "Parakou · Borgou",
+    role: "Coordination clinique",
+    quote: "Avoir la visibilité sur les unités, les réserves de sang et les demandes d’accès consenties fluidifie toute la chaîne d’accueil.",
+    badge: "Pilotage d’équipe",
   },
 ] as const;
 
@@ -423,6 +490,7 @@ export function WelcomeScreen({
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeStep, setActiveStep] = useState(0);
   const [autoCycle, setAutoCycle] = useState(true);
+  const [activeNode, setActiveNode] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [showMobileDock, setShowMobileDock] = useState(false);
   const pageRef = useRef<HTMLDivElement>(null);
@@ -460,7 +528,7 @@ export function WelcomeScreen({
     const root = pageRef.current;
     if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let activeCard: HTMLElement | null = null;
-    const selector = `.${styles.serviceCard}, .${styles.statTile}, .${styles.processShowcase}, .${styles.security}, .${styles.finalPanel}, .${styles.heroVisual}`;
+    const selector = `.${styles.serviceCard}, .${styles.statTile}, .${styles.processShowcase}, .${styles.security}, .${styles.finalPanel}, .${styles.heroVisual}, .${styles.bentoCard}, .${styles.flowNode}, .${styles.trustCard}`;
 
     const resetCard = (card: HTMLElement | null) => {
       if (!card) return;
@@ -556,7 +624,8 @@ export function WelcomeScreen({
           </Link>
           <nav className={styles.nav} aria-label="Navigation principale">
             <a href="#piliers">La plateforme</a>
-            <a href="#fonctionnement">Comment ça marche</a>
+            <a href="#fonctionnalites">Fonctionnalités</a>
+            <a href="#fonctionnement">Parcours</a>
             <Link href="/annuaire">Annuaire santé</Link>
             <a href="#securite">Confidentialité</a>
             <a href="#faq">Questions</a>
@@ -579,6 +648,7 @@ export function WelcomeScreen({
         {menuOpen && (
           <nav id="accueil-menu" className={styles.mobileNav} aria-label="Navigation mobile">
             <a href="#piliers" onClick={closeMenu}>La plateforme</a>
+            <a href="#fonctionnalites" onClick={closeMenu}>Fonctionnalités</a>
             <a href="#fonctionnement" onClick={closeMenu}>Comment ça marche</a>
             <Link href="/annuaire" onClick={closeMenu}>Annuaire santé</Link>
             <a href="#securite" onClick={closeMenu}>Confidentialité</a>
@@ -791,6 +861,109 @@ export function WelcomeScreen({
 
         <ScrollStory onRegister={() => onAuthOpen("register")} />
 
+        <section className={styles.section} id="fonctionnalites">
+          <div className={styles.sectionTop} data-reveal="up">
+            <div>
+              <span className={styles.sectionLabel}>01B / FONCTIONNALITÉS EN ACTION</span>
+              <h2>
+                Six modules vivants,
+                <br />
+                <em>pensés au millimètre.</em>
+              </h2>
+            </div>
+            <p>Chaque bloc rassemble un outil essentiel de votre suivi, animé en temps réel sur mobile comme sur ordinateur.</p>
+          </div>
+
+          <div className={styles.bentoGrid}>
+            <article data-reveal="left" className={`${styles.bentoCard} ${styles.bentoHero} ${styles.bentoDark}`}>
+              <div className={styles.bentoHead}>
+                <span className={styles.bentoIcon}><QrCode size={22} /></span>
+                <span className={styles.bentoTag}>IDENTITÉ SANTÉ</span>
+              </div>
+              <h3>Carte NPI &amp; QR code instantané</h3>
+              <p>Présentez votre carte numérique à l’accueil d’un établissement pour accélérer l’identification sans jamais exposer vos soins sans accord.</p>
+              <div className={styles.qrScannerMock} aria-hidden="true">
+                <div className={styles.qrCodeBox}>
+                  <QrCode size={42} />
+                  <span className={styles.qrLaser} />
+                </div>
+                <div className={styles.qrMeta}>
+                  <small>NPI VÉRIFIÉ</small>
+                  <strong>BJ-2026-8492</strong>
+                  <span>Scan prêt · Chiffrement actif</span>
+                </div>
+              </div>
+            </article>
+
+            <article data-reveal="zoom" className={`${styles.bentoCard} ${styles.bentoDark}`}>
+              <div className={styles.bentoHead}>
+                <span className={styles.bentoIcon}><Sparkles size={20} /></span>
+                <span className={styles.bentoTag}>ASSISTANTE IA</span>
+              </div>
+              <h3>AYABA à votre écoute</h3>
+              <p>Posez vos questions, préparez votre consultation et retrouvez vos repères cliniques indicatifs 24h/24.</p>
+              <div className={styles.voiceBars} aria-hidden="true">
+                <i /><i /><i /><i /><i /><i /><i />
+              </div>
+            </article>
+
+            <article data-reveal="right" className={styles.bentoCard}>
+              <div className={styles.bentoHead}>
+                <span className={styles.bentoIcon}><Pill size={20} /></span>
+                <span className={styles.bentoTag}>PRESCRIPTIONS</span>
+              </div>
+              <h3>Ordonnances &amp; sécurité</h3>
+              <p>Téléchargez vos ordonnances en PDF et vérifiez automatiquement les risques d’interactions médicamenteuses.</p>
+              <div className={styles.bentoStatusPill}>
+                <ShieldCheck size={15} /> Contrôle interactions actif
+              </div>
+            </article>
+
+            <article data-reveal="left" className={styles.bentoCard}>
+              <div className={styles.bentoHead}>
+                <span className={styles.bentoIcon}><HeartPulse size={20} /></span>
+                <span className={styles.bentoTag}>CONSTANTES</span>
+              </div>
+              <h3>Tension, glycémie &amp; IMC</h3>
+              <p>Suivez l’évolution de vos constantes vitales avec alertes visuelles claires et historique continu.</p>
+              <svg className={styles.bentoSparkline} viewBox="0 0 180 42" aria-hidden="true">
+                <path d="M4 30 C 24 28, 36 14, 54 19 C 72 24, 82 8, 102 12 C 122 16, 134 26, 152 10 L 176 15" />
+              </svg>
+            </article>
+
+            <article data-reveal="zoom" className={styles.bentoCard}>
+              <div className={styles.bentoHead}>
+                <span className={styles.bentoIcon}><Compass size={20} /></span>
+                <span className={styles.bentoTag}>PROXIMITÉ GPS</span>
+              </div>
+              <h3>Centres &amp; pharmacies proches</h3>
+              <p>Localisez rapidement les hôpitaux, cliniques et pharmacies ouverts autour de vous au Bénin.</p>
+              <div className={styles.radarMock} aria-hidden="true">
+                <span className={styles.radarRing} />
+                <span className={styles.radarRingDelay} />
+                <MapPin size={18} />
+              </div>
+            </article>
+
+            <article data-reveal="right" className={`${styles.bentoCard} ${styles.bentoWide}`}>
+              <div className={styles.bentoWideCopy}>
+                <div className={styles.bentoHead}>
+                  <span className={styles.bentoIcon}><Droplets size={20} /></span>
+                  <span className={styles.bentoTag}>BANQUE DE SANG &amp; URGENCES</span>
+                </div>
+                <h3>Réserves sanguines &amp; coordination vitale</h3>
+                <p>Les établissements suivent les stocks par groupe sanguin en temps réel et déclenchent l’alerte donneurs dès qu’un seuil critique approche.</p>
+              </div>
+              <div className={styles.bloodBarsMock} aria-hidden="true">
+                <div><span>O+</span><b><i style={{ width: "84%" }} /></b></div>
+                <div><span>A+</span><b><i style={{ width: "68%" }} /></b></div>
+                <div><span>B+</span><b><i style={{ width: "54%" }} /></b></div>
+                <div><span>O-</span><b><i style={{ width: "38%" }} /></b></div>
+              </div>
+            </article>
+          </div>
+        </section>
+
         <section className={styles.pathSection} id="fonctionnement">
           <div className={styles.pathInner}>
             <div className={styles.pathHeading} data-reveal="left">
@@ -849,6 +1022,66 @@ export function WelcomeScreen({
           </div>
         </section>
 
+        <section className={styles.ecosystemSection} id="ecosysteme">
+          <div className={styles.ecosystemInner}>
+            <div className={styles.ecosystemTop} data-reveal="up">
+              <span className={styles.lightLabel}>02B / ARCHITECTURE UNIFIÉE</span>
+              <h2>
+                Quatre acteurs, <em>un seul flux de confiance.</em>
+              </h2>
+              <p>Sélectionnez un acteur pour voir comment les données circulent sous votre contrôle exclusif.</p>
+            </div>
+
+            <div className={styles.flowGrid}>
+              <svg className={styles.flowConduits} viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M 150 60 Q 300 10, 450 60 T 750 60 T 1050 60" />
+              </svg>
+              {ecosystemNodes.map((node, index) => {
+                const NodeIcon = node.icon;
+                const isSelected = activeNode === index;
+                return (
+                  <button
+                    type="button"
+                    key={node.id}
+                    data-reveal={index % 2 === 0 ? "left" : "right"}
+                    className={`${styles.flowNode} ${isSelected ? styles.flowNodeActive : ""}`}
+                    onClick={() => setActiveNode(index)}
+                    aria-pressed={isSelected}
+                  >
+                    <div className={styles.flowNodeTop}>
+                      <span className={styles.flowNodeIcon}>
+                        <NodeIcon size={22} />
+                      </span>
+                      <span className={styles.flowNodeIndex}>0{index + 1}</span>
+                    </div>
+                    <small>{node.tag}</small>
+                    <h3>{node.title}</h3>
+                    <p>{node.subtitle}</p>
+                    <span className={styles.flowNodePulse}>
+                      <i /> {isSelected ? "Actif" : "Explorer"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className={styles.flowDetailPanel} key={activeNode}>
+              <div>
+                <small>{ecosystemNodes[activeNode].tag}</small>
+                <h3>{ecosystemNodes[activeNode].title}</h3>
+                <p>{ecosystemNodes[activeNode].summary}</p>
+              </div>
+              <div className={styles.flowDetailChips}>
+                {ecosystemNodes[activeNode].chips.map((chip) => (
+                  <span key={chip}>
+                    <Check size={14} /> {chip}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
         <section className={styles.section} id="securite">
           <div className={styles.security}>
             <div className={styles.securityCopy} data-reveal="left">
@@ -890,6 +1123,39 @@ export function WelcomeScreen({
                 </div>
               </div>
             </div>
+          </div>
+        </section>
+
+        <section className={styles.section} id="terrain">
+          <div className={styles.sectionTop} data-reveal="up">
+            <div>
+              <span className={styles.sectionLabel}>03B / ANCRAGE AU BÉNIN</span>
+              <h2>
+                Pensé pour le terrain,
+                <br />
+                <em>de Cotonou à Parakou.</em>
+              </h2>
+            </div>
+            <p>Des parcours conçus autour des réalités locales d’accueil, de mobilité et de continuité des soins.</p>
+          </div>
+          <div className={styles.trustGrid}>
+            {fieldVoices.map((voice, idx) => (
+              <article
+                key={voice.city}
+                data-reveal={idx === 0 ? "left" : idx === 1 ? "zoom" : "right"}
+                className={styles.trustCard}
+              >
+                <div className={styles.trustTop}>
+                  <span className={styles.trustQuoteIcon}><Quote size={18} /></span>
+                  <span className={styles.trustBadge}>{voice.badge}</span>
+                </div>
+                <p className={styles.trustQuote}>« {voice.quote} »</p>
+                <div className={styles.trustFoot}>
+                  <strong>{voice.role}</strong>
+                  <span><MapPin size={13} /> {voice.city}</span>
+                </div>
+              </article>
+            ))}
           </div>
         </section>
 

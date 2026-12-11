@@ -13814,7 +13814,12 @@ html[data-theme="dark"] .topbar {
 
 .content-area .card {
   position: relative;
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, .5);
   animation: block-rise-3d .62s cubic-bezier(.22, 1.28, .36, 1) .08s backwards;
+}
+
+html[data-theme="dark"] .content-area .card {
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(134, 239, 172, .14);
 }
 
 .content-area .card::after,
