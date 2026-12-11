@@ -166,6 +166,49 @@ const androidCubes = [
   { label: "Annuaire GPS", sub: "Centres proches", tag: "06", href: "/annuaire", tone: "dark", icon: MapPin },
 ] as const;
 
+const spacePreviews = [
+  {
+    id: "patient",
+    label: "Espace Patient",
+    tag: "01 · DOSSIER & QR NPI",
+    title: "Votre santé centralisée en un coup d’œil",
+    description: "Retrouvez vos rendez-vous à venir, vos ordonnances actives, vos documents médicaux et votre carte QR NPI prête à être scannée.",
+    image: "/images/espaces/espace-patient-ui.png",
+    alt: "Aperçu de l’interface Espace Patient BTCsanté+",
+    icon: UserRound,
+  },
+  {
+    id: "doctor",
+    label: "Espace Médecin",
+    tag: "02 · PRATIQUE CLINIQUE",
+    title: "Consultations, agenda et prescriptions numériques",
+    description: "Suivez vos patients autorisés, consultez l’agenda du jour et signez vos ordonnances avec vérification des interactions.",
+    image: "/images/espaces/espace-medecin-ui.png",
+    alt: "Aperçu de l’interface Espace Médecin BTCsanté+",
+    icon: Stethoscope,
+  },
+  {
+    id: "hospital",
+    label: "Espace Hôpital",
+    tag: "03 · ÉTABLISSEMENT",
+    title: "Lits, banque de sang, pharmacie et équipes",
+    description: "Pilotez l’occupation des services, les réserves de sang par groupe, l’état des stocks de pharmacie et la coordination médicale.",
+    image: "/images/espaces/espace-hopital-ui.png",
+    alt: "Aperçu de l’interface Espace Hôpital BTCsanté+",
+    icon: Hospital,
+  },
+  {
+    id: "mobile",
+    label: "Android Mobile",
+    tag: "04 · FORMAT TACTILE 3D",
+    title: "Blocs carrés cubiques optimisés pour smartphone",
+    description: "Naviguez au pouce avec des tuiles 3D tactiles, votre suivi cardiaque en direct et le dock mobile instantané.",
+    image: "/images/espaces/espace-mobile-android-ui.png",
+    alt: "Aperçu de l’interface Mobile Android BTCsanté+",
+    icon: Smartphone,
+  },
+] as const;
+
 const faqItems = [
   {
     question: "L’inscription sur BTCsanté+ est-elle gratuite pour les patients ?",
@@ -500,6 +543,7 @@ export function WelcomeScreen({
   const [activeStep, setActiveStep] = useState(0);
   const [autoCycle, setAutoCycle] = useState(true);
   const [activeNode, setActiveNode] = useState(0);
+  const [activeSpace, setActiveSpace] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [showMobileDock, setShowMobileDock] = useState(false);
   const pageRef = useRef<HTMLDivElement>(null);
@@ -1136,6 +1180,87 @@ export function WelcomeScreen({
                 ))}
               </div>
             </div>
+          </div>
+        </section>
+
+        <section className={styles.section} id="apercu-espaces" aria-labelledby="apercu-espaces-title">
+          <div className={styles.sectionTop} data-reveal="up">
+            <div>
+              <span className={styles.sectionLabel}>02C / APERÇU VISUEL DES ESPACES</span>
+              <h2 id="apercu-espaces-title">
+                Découvrez chaque interface
+                <br />
+                <em>avant même d’ouvrir votre compte.</em>
+              </h2>
+            </div>
+            <p>Naviguez entre les maquettes haute définition des espaces Patient, Médecin, Hôpital et Mobile Android.</p>
+          </div>
+
+          <div className={styles.previewTabs} role="tablist" aria-label="Aperçus des espaces BTCsanté+">
+            {spacePreviews.map((space, index) => {
+              const SpaceIcon = space.icon;
+              const isSelected = activeSpace === index;
+              return (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  key={space.id}
+                  onClick={() => setActiveSpace(index)}
+                  className={`${styles.previewTabCube} ${isSelected ? styles.previewTabCubeActive : ""}`}
+                >
+                  <span className={styles.previewTabIcon}><SpaceIcon size={18} /></span>
+                  <strong>{space.label}</strong>
+                  <small>{space.tag}</small>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className={styles.previewStage} key={spacePreviews[activeSpace].id}>
+            <div className={styles.previewFrame}>
+              <Image
+                src={spacePreviews[activeSpace].image}
+                alt={spacePreviews[activeSpace].alt}
+                width={1408}
+                height={768}
+                className={styles.previewMainImg}
+              />
+            </div>
+            <div className={styles.previewCaption}>
+              <div>
+                <span className={styles.sectionLabel}>{spacePreviews[activeSpace].tag}</span>
+                <h3>{spacePreviews[activeSpace].title}</h3>
+                <p>{spacePreviews[activeSpace].description}</p>
+              </div>
+              <div className={styles.previewActions}>
+                <button type="button" className={styles.primaryButton} onClick={() => onAuthOpen("register")}>
+                  Ouvrir mon espace <ArrowUpRight size={17} />
+                </button>
+                <Link href="/espace" className={styles.outlineButton}>
+                  Accéder à /espace <ArrowRight size={17} />
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          <div className={styles.previewThumbGrid}>
+            {spacePreviews.map((space, index) => (
+              <button
+                type="button"
+                key={space.id}
+                onClick={() => setActiveSpace(index)}
+                className={`${styles.previewThumbCard} ${activeSpace === index ? styles.previewThumbCardActive : ""}`}
+              >
+                <div className={styles.previewThumbMedia}>
+                  <Image src={space.image} alt={space.alt} width={480} height={262} className={styles.previewThumbImg} />
+                </div>
+                <div className={styles.previewThumbMeta}>
+                  <strong>{space.label}</strong>
+                  <small>{space.tag}</small>
+                </div>
+              </button>
+            ))}
           </div>
         </section>
 
