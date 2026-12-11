@@ -19,9 +19,9 @@ import {
   FlaskConical,
   HeartPulse,
   Hospital,
+  LayoutGrid,
   LockKeyhole,
   MapPin,
-  Menu,
   Pill,
   QrCode,
   Quote,
@@ -680,13 +680,16 @@ export function WelcomeScreen({
           </button>
           <button
             type="button"
-            className={styles.menuButton}
+            className={`${styles.menuButton} ${menuOpen ? styles.menuButtonOpen : ""}`}
             onClick={() => setMenuOpen(!menuOpen)}
             aria-label={menuOpen ? "Fermer le menu" : "Ouvrir le menu"}
             aria-expanded={menuOpen}
             aria-controls="accueil-menu"
           >
-            {menuOpen ? <X size={22} /> : <Menu size={22} />}
+            <span className={styles.menuButtonIcon} aria-hidden="true">
+              {menuOpen ? <X size={18} /> : <LayoutGrid size={18} />}
+            </span>
+            <span>{menuOpen ? "Fermer" : "Menu"}</span>
           </button>
         </div>
         {menuOpen && (

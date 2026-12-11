@@ -91,7 +91,46 @@
   background: linear-gradient(135deg, #22c55e 0%, #0f8a58 100%);
   box-shadow: 0 14px 28px -10px rgba(34, 197, 94, .62);
 }
-.menuButton { display: none; background: none; border: 0; color: #ffffff; padding: 6px; }
+.menuButton {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 5px 13px 5px 7px;
+  border-radius: 12px;
+  border: 1px solid rgba(74, 222, 128, .35);
+  border-bottom-width: 3px;
+  border-bottom-color: rgba(22, 163, 74, .65);
+  background: linear-gradient(145deg, rgba(11, 56, 39, .92) 0%, rgba(7, 36, 25, .96) 100%);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: .01em;
+  box-shadow: 0 8px 18px -10px rgba(0, 0, 0, .5);
+  transition: transform .15s ease, border-color .2s ease, background .2s ease;
+}
+.menuButton:active {
+  transform: translateY(2px) scale(.97);
+  border-bottom-width: 1px;
+}
+.menuButtonOpen {
+  border-color: #fde047;
+  border-bottom-color: #d99b00;
+  background: linear-gradient(135deg, #16a34a 0%, #0d7a4f 100%);
+}
+.menuButtonIcon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: rgba(74, 222, 128, .18);
+  color: #86efac;
+}
+.menuButtonOpen .menuButtonIcon {
+  background: rgba(255, 255, 255, .2);
+  color: #ffffff;
+}
 .mobileNav { display: none; }
 
 /* HÉRO PRINCIPAL */
@@ -499,7 +538,7 @@
 @media(max-width:1040px) {
   .nav, .headerButton { display: none; }
   .headerInner { min-height: 72px; justify-content: space-between; }
-  .menuButton { display: grid; place-items: center; }
+  .menuButton { display: inline-flex; }
   .mobileNav { display: grid; gap: 0; padding: 0 25px 18px; border-top: 1px solid rgba(74, 222, 128, .22); background: #051d14; }
   .mobileNav a, .mobileNav button { padding: 13px 0; text-align: left; border: 0; border-bottom: 1px solid rgba(74, 222, 128, .18); color: #e8fbf0; background: none; font-size: 15px; font-weight: 700; }
   .mobileNav button { display: flex; align-items: center; gap: 10px; color: #4ade80; }

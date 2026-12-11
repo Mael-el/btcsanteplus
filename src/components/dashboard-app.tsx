@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { Activity, AlertCircle, ArrowRight, Bell, BedDouble, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, ClipboardList, Droplets, FileBarChart2, FileHeart, FileText, Heart, HelpCircle, ScanLine, HeartPulse, Hospital, LayoutDashboard, LockKeyhole, LogOut, MapPin, Menu, MessageCircle, Package, Phone, Pill, Plus, Search, Settings2, ShieldCheck, ShoppingCart, Sparkles, Stethoscope, UserCheck, UserRound, Users, Wallet, WifiOff, X, type LucideIcon } from "lucide-react";
+import { Activity, AlertCircle, ArrowRight, Bell, BedDouble, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, ClipboardList, Droplets, FileBarChart2, FileHeart, FileText, Heart, HelpCircle, ScanLine, HeartPulse, Hospital, LayoutDashboard, LayoutGrid, LockKeyhole, LogOut, MapPin, MessageCircle, Package, Phone, Pill, Plus, Search, Settings2, ShieldCheck, ShoppingCart, Sparkles, Stethoscope, UserCheck, UserRound, Users, Wallet, WifiOff, X, type LucideIcon } from "lucide-react";
 import { AdminPage } from "@/components/admin-pages";
 import { AuthModal } from "@/components/auth-modal";
 import { DoctorPage } from "@/components/doctor-pages";
@@ -311,8 +311,9 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
       <div className="main-area">
         <header className="topbar">
           <div className="topbar-left">
-            <button className="mobile-menu-button icon-button" onClick={() => setMobileMenu(true)} aria-label="Ouvrir le menu">
-              <Menu size={21} />
+            <button className={`mobile-menu-button ${mobileMenu ? "active" : ""}`} onClick={() => setMobileMenu(true)} aria-label="Ouvrir le menu">
+              <span className="mobile-menu-button-icon" aria-hidden="true"><LayoutGrid size={17} /></span>
+              <span>Menu</span>
             </button>
             <div className="breadcrumb">
               <span>{role === "admin" ? "Administration" : role === "hospital" ? "Établissement" : role === "doctor" ? "Espace médecin" : "Espace patient"}</span>
@@ -437,7 +438,7 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
           onClick={() => setMobileMenu(true)}
           aria-label="Plus de rubriques"
         >
-          <span className="mobile-bottom-icon"><Menu size={19} /></span>
+          <span className="mobile-bottom-icon"><LayoutGrid size={19} /></span>
           <span>Menu</span>
         </button>
       </nav>
