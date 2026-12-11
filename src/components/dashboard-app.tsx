@@ -10,7 +10,7 @@ import { DoctorPage } from "@/components/doctor-pages";
 import { HospitalPage } from "@/components/hospital-pages";
 import { PatientPage } from "@/components/patient-pages";
 import { AyabaPage, AyabaPanel } from "@/components/ayaba-assistant";
-import { ThemeMenuSwitch, ThemeToggle } from "@/components/theme-toggle";
+import { ThemeMenuSwitch } from "@/components/theme-toggle";
 import { PushNotificationControls } from "@/components/push-notifications";
 import { ProfessionalWorkspace } from "@/components/professional-workspace";
 import { isLimitedProfessional } from "@/lib/professional-roles";
@@ -329,8 +329,6 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
               <Plus size={15} />
               <span>{role === "patient" ? "Rendez-vous" : role === "doctor" ? "Consultation" : role === "hospital" ? "Dossiers" : "Demandes"}</span>
             </button>
-            <span className="topbar-divider" />
-            <ThemeToggle compact />
             <span className="topbar-divider" />
             <div className="topbar-popover-wrap">
               <button className="top-icon-button" onClick={() => { setNotificationMenu(!notificationMenu); setRoleMenu(false); }} aria-label="Notifications">

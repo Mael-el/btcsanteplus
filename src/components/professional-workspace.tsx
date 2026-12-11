@@ -4,7 +4,6 @@ import { useState, type FormEvent } from "react";
 import { Bell, CalendarDays, Check, ChevronRight, Clock3, LogOut, ShieldCheck, Stethoscope } from "lucide-react";
 import { PushNotificationControls } from "@/components/push-notifications";
 import { AdmissionPanel } from "@/components/admission-panel";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { professionalRoleLabels } from "@/lib/professional-roles";
 import type { BootstrapData } from "@/lib/types";
 import type { ActionResult } from "@/components/shared";
@@ -44,7 +43,7 @@ export function ProfessionalWorkspace({ data, act, logout }: Props) {
     if (await perform("secretaryReschedule", { id, scheduledAt: parsed.toISOString() })) { setEditing(null); setNewDate(""); }
   }
   return <div className={styles.workspace}>
-    <header className={styles.header}><div className={styles.brand}><span><Stethoscope size={21} /></span><strong>BTCsanté<em>+</em></strong></div><div className={styles.headerActions}><ThemeToggle compact /><button onClick={() => setSection("notifications")} aria-label={`Notifications, ${unread} non lues`}><Bell size={18} />{unread > 0 && <b>{unread}</b>}</button><button onClick={() => { void logout(); }}><LogOut size={17} /><span>Déconnexion</span></button></div></header>
+    <header className={styles.header}><div className={styles.brand}><span><Stethoscope size={21} /></span><strong>BTCsanté<em>+</em></strong></div><div className={styles.headerActions}><button onClick={() => setSection("notifications")} aria-label={`Notifications, ${unread} non lues`}><Bell size={18} />{unread > 0 && <b>{unread}</b>}</button><button onClick={() => { void logout(); }}><LogOut size={17} /><span>Déconnexion</span></button></div></header>
     <main className={styles.main}>
       <div className={styles.welcome} data-rise><div><p className={styles.eyebrow}>{secretary ? "ACCUEIL & ORGANISATION" : "ESPACE PROFESSIONNEL"}</p><h1>Bonjour, {data.user.fullName}.</h1><p>{professionalRoleLabels[data.user.role]}{(secretary || nurse) && data.secretaryHospital ? ` · ${data.secretaryHospital}` : ""}</p></div><span><CalendarDays size={16} />{date(data.serverTime)}</span></div>
       <nav className={styles.nav} aria-label="Espace professionnel" data-rise><button aria-current={section === "home" ? "page" : undefined} onClick={() => setSection("home")}>{secretary ? "Agenda" : "Accueil"}</button>{(secretary || nurse) && <button aria-current={section === "admissions" ? "page" : undefined} onClick={() => setSection("admissions")}>Prises en charge</button>}<button aria-current={section === "notifications" ? "page" : undefined} onClick={() => setSection("notifications")}>Notifications {unread > 0 && <b>{unread}</b>}</button></nav>
