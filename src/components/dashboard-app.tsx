@@ -311,9 +311,8 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
       <div className="main-area">
         <header className="topbar">
           <div className="topbar-left">
-            <button className={`mobile-menu-button ${mobileMenu ? "active" : ""}`} onClick={() => setMobileMenu(true)} aria-label="Ouvrir le menu">
-              <span className="mobile-menu-button-icon" aria-hidden="true"><LayoutGrid size={17} /></span>
-              <span>Menu</span>
+            <button className={`mobile-menu-button icon-button ${mobileMenu ? "active" : ""}`} onClick={() => setMobileMenu(true)} aria-label="Ouvrir le menu">
+              <LayoutGrid size={18} />
             </button>
             <div className="breadcrumb">
               <span>{role === "admin" ? "Administration" : role === "hospital" ? "Établissement" : role === "doctor" ? "Espace médecin" : "Espace patient"}</span>

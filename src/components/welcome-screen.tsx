@@ -689,10 +689,7 @@ export function WelcomeScreen({
             aria-expanded={menuOpen}
             aria-controls="accueil-menu"
           >
-            <span className={styles.menuButtonIcon} aria-hidden="true">
-              {menuOpen ? <X size={18} /> : <LayoutGrid size={18} />}
-            </span>
-            <span>{menuOpen ? "Fermer" : "Menu"}</span>
+            {menuOpen ? <X size={18} /> : <LayoutGrid size={18} />}
           </button>
         </div>
         {menuOpen && (
@@ -704,55 +701,39 @@ export function WelcomeScreen({
               onClick={closeMenu}
             />
             <nav id="accueil-menu" className={styles.mobileNav} aria-label="Navigation mobile">
-              <div className={styles.mobileNavHead}>
-                <span>Navigation rapide</span>
-                <small>BTCsanté+</small>
-              </div>
-              <div className={styles.mobileNavGrid}>
-                <a href="#piliers" className={styles.mobileNavTile} onClick={closeMenu}>
-                  <span className={styles.mobileNavTileIcon}><Compass size={18} /></span>
-                  <span>La plateforme</span>
-                </a>
-                <a href="#fonctionnalites" className={styles.mobileNavTile} onClick={closeMenu}>
-                  <span className={styles.mobileNavTileIcon}><Sparkles size={18} /></span>
-                  <span>Fonctionnalités</span>
-                </a>
-                <a href="#fonctionnement" className={styles.mobileNavTile} onClick={closeMenu}>
-                  <span className={styles.mobileNavTileIcon}><Activity size={18} /></span>
-                  <span>Comment ça marche</span>
-                </a>
-                <Link href="/annuaire" className={styles.mobileNavTile} onClick={closeMenu}>
-                  <span className={styles.mobileNavTileIcon}><Building2 size={18} /></span>
-                  <span>Annuaire santé</span>
-                </Link>
-                <a href="#securite" className={styles.mobileNavTile} onClick={closeMenu}>
-                  <span className={styles.mobileNavTileIcon}><ShieldCheck size={18} /></span>
-                  <span>Confidentialité</span>
-                </a>
-                <a href="#faq" className={styles.mobileNavTile} onClick={closeMenu}>
-                  <span className={styles.mobileNavTileIcon}><CircleHelp size={18} /></span>
-                  <span>Questions</span>
-                </a>
-                <Link href="/abonnement" className={styles.mobileNavTile} onClick={closeMenu}>
-                  <span className={styles.mobileNavTileIcon}><Wallet size={18} /></span>
-                  <span>Tarifs</span>
-                </Link>
-                <Link href="/contact" className={styles.mobileNavTile} onClick={closeMenu}>
-                  <span className={styles.mobileNavTileIcon}><Phone size={18} /></span>
-                  <span>Contact</span>
-                </Link>
-              </div>
+              <a href="#piliers" className={styles.mobileNavItem} onClick={closeMenu}>
+                <Compass size={15} />
+                <span>La plateforme</span>
+              </a>
+              <a href="#fonctionnalites" className={styles.mobileNavItem} onClick={closeMenu}>
+                <Sparkles size={15} />
+                <span>Fonctionnalités</span>
+              </a>
+              <a href="#fonctionnement" className={styles.mobileNavItem} onClick={closeMenu}>
+                <Activity size={15} />
+                <span>Comment ça marche</span>
+              </a>
+              <Link href="/annuaire" className={styles.mobileNavItem} onClick={closeMenu}>
+                <Building2 size={15} />
+                <span>Annuaire santé</span>
+              </Link>
+              <a href="#securite" className={styles.mobileNavItem} onClick={closeMenu}>
+                <ShieldCheck size={15} />
+                <span>Confidentialité</span>
+              </a>
+              <a href="#faq" className={styles.mobileNavItem} onClick={closeMenu}>
+                <CircleHelp size={15} />
+                <span>Questions fréquentes</span>
+              </a>
+              <Link href="/abonnement" className={styles.mobileNavItem} onClick={closeMenu}>
+                <Wallet size={15} />
+                <span>Tarifs</span>
+              </Link>
+              <Link href="/contact" className={styles.mobileNavItem} onClick={closeMenu}>
+                <Phone size={15} />
+                <span>Contact</span>
+              </Link>
               <div className={styles.mobileNavActions}>
-                <button
-                  type="button"
-                  className={styles.primaryButton}
-                  onClick={() => {
-                    closeMenu();
-                    onAuthOpen("register");
-                  }}
-                >
-                  Créer mon compte <ArrowUpRight size={16} />
-                </button>
                 <button
                   type="button"
                   className={styles.mobileLoginButton}
@@ -761,7 +742,17 @@ export function WelcomeScreen({
                     onAuthOpen("login");
                   }}
                 >
-                  Se connecter <ArrowRight size={16} />
+                  Se connecter
+                </button>
+                <button
+                  type="button"
+                  className={styles.mobileRegisterButton}
+                  onClick={() => {
+                    closeMenu();
+                    onAuthOpen("register");
+                  }}
+                >
+                  Créer mon compte <ArrowUpRight size={14} />
                 </button>
               </div>
             </nav>
