@@ -11,6 +11,12 @@ export const metadata: Metadata = { title: "Créer un compte patient — BTCsant
 
 export default async function RegisterPage() {
   if (await getSessionUser()) redirect("/espace");
-  const [setting] = await db.select().from(platformSettings).where(eq(platformSettings.key, "registrations_open")).limit(1);
-  return <RegisterForm registrationsOpen={setting?.value === "true"} />;
+  let registrationsOpen = false;
+  try {
+    const [setting] = await db.select().from(platformSettings).where(eq(platformSettings.key, "registrations_open")).limit(1);
+    registrationsOpen = setting?.value === "true";
+  } catch (error) {
+    console.error("RegisterPage settings lookup failed", error);
+  }
+  return <RegisterForm registrationsOpen={registrationsOpen} />;
 }

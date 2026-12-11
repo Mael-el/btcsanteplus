@@ -53,8 +53,14 @@ function ScrollStory({ onRegister }: { onRegister: () => void }) {
     <div className={styles.storyIntro}><span className={styles.sectionLabel}>VOTRE SANTÉ, À CHAQUE ÉTAPE</span><h2 id="parcours-title">Un parcours qui avance <em>avec vous.</em></h2><p>Faites défiler pour découvrir votre espace patient.</p><span className={styles.storyScroll}><ArrowDown size={17} /> DÉFILER</span></div>
     <div className={styles.storyLayout}>
       <div className={styles.storySticky} aria-hidden="true">
-        <div className={styles.storyImageWrap}><Image src="/images/parcours-sante.jpg" alt="" fill sizes="(max-width: 800px) 100vw, 50vw" className={styles.storyImage} /><div className={styles.storyGradient} /><div className={styles.storyImageTitle}>La santé,<br /><em>en mouvement.</em></div></div>
-        <div className={styles.storyOverlay} key={chapter}><span className={styles.storyOverlayIcon}><Icon size={22} /></span><div><small>{active.label}</small><strong>{active.title}</strong></div><ArrowUpRight size={17} /></div>
+        <div className={styles.storyImageWrap}>
+          <Image src="/images/parcours-sante.jpg" alt="" fill sizes="(max-width: 800px) 100vw, 50vw" className={styles.storyImage} />
+          <div className={styles.storyGradient} />
+          <div className={styles.storyBottom}>
+            <div className={styles.storyImageTitle}>La santé,<br /><em>en mouvement.</em></div>
+            <div className={styles.storyOverlay} key={chapter}><span className={styles.storyOverlayIcon}><Icon size={22} /></span><div><small>{active.label}</small><strong>{active.title}</strong></div><ArrowUpRight size={17} /></div>
+          </div>
+        </div>
         <div className={styles.storyPagination}><span>{active.number}</span><div>{storyChapters.map((item, index) => <i key={item.number} className={index === chapter ? styles.storyDotActive : ""} />)}</div><span>03</span></div>
       </div>
       <div className={styles.storyChapters}>{storyChapters.map((item, index) => { const ChapterIcon = item.icon; return <article className={`${styles.storyChapter} ${chapter === index ? styles.storyChapterActive : ""}`} data-chapter key={item.number}><div className={styles.storyChapterNumber}><span>{item.number}</span><span><ChapterIcon size={22} /></span></div><span className={styles.sectionLabel}>{item.label}</span><h3>{item.title}</h3><p>{item.text}</p>{index === 2 && <button type="button" className={styles.primaryButton} onClick={onRegister}>Créer mon compte <ArrowUpRight size={17} /></button>}</article>; })}</div>
@@ -106,7 +112,7 @@ export function WelcomeScreen({ authOpen, authStage = "login", onAuthClose, onAu
       <section className={styles.hero}>
         <div className={styles.heroInner}>
           <div className={styles.heroCopy}>
-            <span className={styles.eyebrow}><span /> LA SANTÉ, PLUS PROCHE DE VOUS</span>
+            <span className={styles.eyebrow}>LA SANTÉ, PLUS PROCHE DE VOUS</span>
             <h1>Votre santé mérite <em>un meilleur lien.</em></h1>
             <p>Patients, professionnels et établissements : retrouvez les outils pour mieux organiser les soins, dans un espace pensé pour le Bénin.</p>
             <div className={styles.heroActions}><button type="button" className={styles.primaryButton} onClick={() => onAuthOpen("register")}>Créer mon compte patient <ArrowUpRight size={18} /></button><a className={styles.textLink} href="#piliers">Découvrir la plateforme <ArrowDown size={17} /></a></div>
@@ -114,8 +120,7 @@ export function WelcomeScreen({ authOpen, authStage = "login", onAuthClose, onAu
           </div>
           <div className={styles.heroVisual}>
             <Image src="/images/accueil-soins.jpg" alt="Illustration d’une professionnelle de santé et d’une patiente échangeant autour d’une tablette" fill priority sizes="(max-width: 800px) 100vw, 50vw" className={styles.heroImage} />
-            <div className={styles.heroEmblem} aria-hidden="true"><span className={styles.emblemRing} /><span className={styles.emblemInner}><HeartPulse size={27} strokeWidth={1.7} /></span></div>
-            <div className={styles.visualNote}><span className={styles.visualIcon}><HeartPulse size={20} /></span><div><strong>Votre parcours, à portée de main</strong><small>Pour vous accompagner au quotidien.</small></div><span className={styles.noteSparkle} aria-hidden="true">✳</span></div>
+            <div className={styles.visualNote}><span className={styles.visualIcon}><HeartPulse size={20} /></span><div><strong>Votre parcours, à portée de main</strong><small>Pour vous accompagner au quotidien.</small></div></div>
           </div>
         </div>
         <div className={styles.heroBottom}><span>UNE PLATEFORME, PLUSIEURS PARCOURS</span><a href="#piliers">Explorer <ArrowDown size={15} /></a></div>

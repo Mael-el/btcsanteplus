@@ -56,7 +56,7 @@ const navigation: Record<Role, NavGroup[]> = {
     { title: "Outils & compte", collapsible: true, icon: Settings2, items: [{ id: "identity", label: "Rechercher un NPI", icon: ScanLine }, { id: "audit", label: "Journal d’audit", icon: ShieldCheck }, { id: "subscription", label: "Mon abonnement", icon: Wallet }, { id: "ayaba", label: "AYABA · Aide", icon: HelpCircle }, { id: "settings", label: "Paramètres", icon: Settings2 }] },
   ],
   hospital: [
-    { title: "MON ÉTABLISSEMENT", items: [{ id: "overview", label: "Accueil", icon: LayoutDashboard }, { id: "patients", label: "Patients & dossiers", icon: Users }, { id: "doctors", label: "Équipe médicale", icon: Stethoscope }, { id: "services", label: "Services & lits", icon: BedDouble }, { id: "pharmacy", label: "Pharmacie & stocks", icon: Pill }] },
+    { title: "MON ÉTABLISSEMENT", items: [{ id: "overview", label: "Accueil", icon: LayoutDashboard }, { id: "agenda", label: "Rendez-vous", icon: CalendarDays }, { id: "patients", label: "Patients & dossiers", icon: Users }, { id: "doctors", label: "Équipe médicale", icon: Stethoscope }, { id: "services", label: "Services & lits", icon: BedDouble }, { id: "pharmacy", label: "Pharmacie & stocks", icon: Pill }] },
     { title: "Gestion", collapsible: true, icon: ClipboardList, items: [{ id: "orders", label: "Commandes", icon: ShoppingCart }, { id: "finances", label: "Ventes & finances", icon: Wallet }, { id: "blood", label: "Stock de sang", icon: Droplets }, { id: "reports", label: "Rapports", icon: FileBarChart2 }] },
     { title: "Outils & compte", collapsible: true, icon: Settings2, items: [{ id: "identity", label: "Rechercher un NPI", icon: ScanLine }, { id: "audit", label: "Journal d’audit", icon: ShieldCheck }, { id: "subscription", label: "Mon abonnement", icon: Wallet }, { id: "ayaba", label: "AYABA · Aide", icon: HelpCircle }, { id: "settings", label: "Paramètres", icon: Settings2 }] },
   ],
@@ -302,6 +302,7 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
             <button
               type="button"
               className="btn btn-primary btn-sm topbar-quick-action"
+              aria-label={role === "patient" ? "Mes rendez-vous" : role === "doctor" ? "Nouvelle consultation" : role === "hospital" ? "Patients et dossiers" : "Demandes d’accès"}
               onClick={() => go(role === "patient" ? "appointments" : role === "doctor" ? "consultations" : role === "hospital" ? "patients" : "access")}
             >
               <Plus size={15} />

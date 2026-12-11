@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { sessionHeaders } from "@/lib/session-client";
-import { Activity, ArrowRight, CalendarDays, Check, ClipboardList, Download, FileText, HeartPulse, Search, ShieldCheck, X, type LucideIcon } from "lucide-react";
+import { Activity, ArrowRight, CalendarDays, Check, ClipboardList, Download, Eye, FileText, HeartPulse, Search, ShieldCheck, X, type LucideIcon } from "lucide-react";
 import type { AuditLog, BootstrapData, MedicalDocument, MedicalRecord, Prescription, UserView } from "@/lib/types";
 import type { SelectOption } from "@/components/searchable-select";
 
@@ -110,11 +110,37 @@ export function AuditTimeline({ logs, users }: { logs: AuditLog[]; users: UserVi
 
 type PatientDetails = { patient: UserView; records: MedicalRecord[]; prescriptions: Prescription[]; appointments: { id: number; scheduledAt: string; status: string }[]; documents: MedicalDocument[]; permissions?: { canView: boolean; canModify: boolean; canViewDocuments: boolean } };
 
+export function DocumentPreviewModal({ doc, onClose }: { doc: Pick<MedicalDocument, "id" | "title" | "fileName" | "mimeType"> | null; onClose: () => void }) {
+  const isImage = doc?.mimeType.startsWith("image/");
+  const isPdf = doc?.mimeType === "application/pdf";
+  const inlineUrl = doc ? `/api/documents/${doc.id}?inline=1` : "";
+  const downloadUrl = doc ? `/api/documents/${doc.id}` : "";
+  return <Modal open={Boolean(doc)} onClose={onClose} title={doc?.title || "Aperçu du document"} subtitle={doc?.fileName} size="large">
+    {doc && <div className="form-stack">
+      <div className="document-preview-frame">
+        {isImage ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={inlineUrl} alt={doc.title} style={{ width: "100%", maxHeight: "65vh", objectFit: "contain", borderRadius: 12 }} />
+        ) : isPdf ? (
+          <iframe src={inlineUrl} title={doc.title} style={{ width: "100%", height: "65vh", border: "1px solid var(--border)", borderRadius: 12 }} />
+        ) : (
+          <div className="form-info">Aperçu direct non disponible pour ce format ({doc.mimeType}).</div>
+        )}
+      </div>
+      <div className="modal-actions">
+        <button type="button" className="btn btn-outline" onClick={onClose}>Fermer</button>
+        <a className="btn btn-primary" href={downloadUrl} download><Download size={16} /> Télécharger</a>
+      </div>
+    </div>}
+  </Modal>;
+}
+
 export function PatientDetailModal({ patientId, onClose, onConsult, role, onEdit }: { patientId: number | null; onClose: () => void; onConsult?: (id: number) => void; role: string; onEdit?: (record: MedicalRecord) => void }) {
   const [detail, setDetail] = useState<PatientDetails | null>(null);
   const [loading, setLoading] = useState(false);
   const [detailError, setDetailError] = useState("");
   const [tab, setTab] = useState("historique");
+  const [previewDoc, setPreviewDoc] = useState<MedicalDocument | null>(null);
   const [prevPatientId, setPrevPatientId] = useState(patientId);
   if (patientId !== prevPatientId) {
     setPrevPatientId(patientId);
@@ -122,6 +148,7 @@ export function PatientDetailModal({ patientId, onClose, onConsult, role, onEdit
     setDetailError("");
     setLoading(Boolean(patientId));
     setTab("historique");
+    setPreviewDoc(null);
   }
   useEffect(() => {
     if (!patientId) return;
@@ -129,7 +156,7 @@ export function PatientDetailModal({ patientId, onClose, onConsult, role, onEdit
     fetch(`/api/patient/${patientId}`, { signal: controller.signal, headers: sessionHeaders() }).then(async (response) => { const result = await response.json(); if (!response.ok || !result.patient) throw new Error(result.error || "Dossier inaccessible."); if (!controller.signal.aborted) setDetail(result); }).catch((error: unknown) => { if (!controller.signal.aborted) setDetailError(error instanceof Error ? error.message : "Dossier inaccessible."); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [patientId]);
-  return <Modal open={Boolean(patientId)} onClose={onClose} title="Dossier du patient" subtitle="Accès tracé dans le journal d'audit" size="large">{loading ? <div className="loading-inline"><div className="spinner" />Chargement sécurisé du dossier...</div> : !detail ? <div role="alert"><p>{detailError || "Dossier inaccessible."}</p><button className="btn btn-outline" onClick={onClose}>Fermer</button></div> : <><div className="detail-profile"><Avatar name={detail.patient.fullName} size={58} /><div><h3>{detail.patient.fullName}</h3><p>{detail.patient.npi || "NPI non renseigné"} · {detail.patient.city}</p></div><div className="detail-blood"><HeartPulse size={16} />{detail.patient.bloodGroup || "—"}</div></div><div className="detail-mini-stats"><div><span>Consultations</span><strong>{detail.records.filter((item) => item.category === "consultation").length}</strong></div><div><span>Ordonnances</span><strong>{detail.prescriptions.length}</strong></div><div><span>Documents</span><strong>{detail.documents.length}</strong></div></div><div className="tabs" role="tablist">{[["historique", "Historique"], ["ordonnances", "Ordonnances"], ["documents", "Documents"]].map(([value, label]) => <button key={value} className={tab === value ? "active" : ""} onClick={() => setTab(value)}>{label}</button>)}</div>{tab === "historique" && <div className="detail-list">{detail.records.length ? [...detail.records].sort((a, b) => new Date(b.recordedAt).getTime() - new Date(a.recordedAt).getTime()).map((item) => <div className="detail-list-row" key={item.id}><div className="list-icon mint"><Activity size={17} /></div><div><strong>{item.title}</strong><p>{item.description}</p>{item.details && <small>{item.details}</small>}</div><div className="detail-row-end"><span>{shortDate(item.recordedAt)}</span>{detail.permissions?.canModify && onEdit && <button className="btn btn-outline btn-sm" onClick={() => onEdit(item)}>Modifier</button>}</div></div>) : <EmptyState title="Aucun antécédent enregistré" />}</div>}{tab === "ordonnances" && <div className="detail-list">{detail.prescriptions.length ? detail.prescriptions.map((item) => <div className="detail-list-row" key={item.id}><div className="list-icon blue"><FileText size={17} /></div><div><strong>{item.diagnosis}</strong><p>{item.medications.map((med) => `${med.name} ${med.dosage}`).join(" · ")}</p></div><a className="icon-button" href={`/api/export?type=prescription&id=${item.id}`} aria-label="Télécharger l'ordonnance"><Download size={17} /></a></div>) : <EmptyState title="Aucune ordonnance" />}</div>}{tab === "documents" && <div className="detail-list">{detail.documents.length ? detail.documents.map((item) => <div className="detail-list-row" key={item.id}><div className="list-icon purple"><FileText size={17} /></div><div><strong>{item.title}</strong><p>{item.fileName}</p></div>{role !== "admin" && <a className="icon-button" href={`/api/documents/${item.id}`} aria-label="Télécharger le document"><Download size={17} /></a>}</div>) : <EmptyState title="Aucun document" />}</div>}<div className="modal-actions"><button className="btn btn-outline" onClick={onClose}>Fermer</button>{role !== "admin" && <a className="btn btn-soft" href={`/api/export?type=dossier&patientId=${patientId}`}><Download size={16} />Exporter le dossier</a>}{onConsult && <button className="btn btn-primary" onClick={() => { onConsult(detail.patient.id); onClose(); }}><CalendarDays size={16} />Nouvelle consultation</button>}</div></>}</Modal>;
+  return <><Modal open={Boolean(patientId)} onClose={onClose} title="Dossier du patient" subtitle="Accès tracé dans le journal d'audit" size="large">{loading ? <div className="loading-inline"><div className="spinner" />Chargement sécurisé du dossier...</div> : !detail ? <div role="alert"><p>{detailError || "Dossier inaccessible."}</p><button className="btn btn-outline" onClick={onClose}>Fermer</button></div> : <><div className="detail-profile"><Avatar name={detail.patient.fullName} size={58} /><div><h3>{detail.patient.fullName}</h3><p>{detail.patient.npi || "NPI non renseigné"} · {detail.patient.city}</p></div><div className="detail-blood"><HeartPulse size={16} />{detail.patient.bloodGroup || "—"}</div></div><div className="detail-mini-stats"><div><span>Consultations</span><strong>{detail.records.filter((item) => item.category === "consultation").length}</strong></div><div><span>Ordonnances</span><strong>{detail.prescriptions.length}</strong></div><div><span>Documents</span><strong>{detail.documents.length}</strong></div></div><div className="tabs" role="tablist">{[["historique", "Historique"], ["ordonnances", "Ordonnances"], ["documents", "Documents"]].map(([value, label]) => <button key={value} className={tab === value ? "active" : ""} onClick={() => setTab(value)}>{label}</button>)}</div>{tab === "historique" && <div className="detail-list">{detail.records.length ? [...detail.records].sort((a, b) => new Date(b.recordedAt).getTime() - new Date(a.recordedAt).getTime()).map((item) => <div className="detail-list-row" key={item.id}><div className="list-icon mint"><Activity size={17} /></div><div><strong>{item.title}</strong><p>{item.description}</p>{item.details && <small>{item.details}</small>}{(item.revision || 1) > 1 && <small className="muted-small">Révision #{item.revision}{item.updatedAt ? ` · modifié le ${shortDate(item.updatedAt)}` : ""}</small>}</div><div className="detail-row-end"><span>{shortDate(item.recordedAt)}</span>{detail.permissions?.canModify && onEdit && <button className="btn btn-outline btn-sm" onClick={() => onEdit(item)}>Modifier</button>}</div></div>) : <EmptyState title="Aucun antécédent enregistré" />}</div>}{tab === "ordonnances" && <div className="detail-list">{detail.prescriptions.length ? detail.prescriptions.map((item) => <div className="detail-list-row" key={item.id}><div className="list-icon blue"><FileText size={17} /></div><div><strong>{item.diagnosis}</strong><p>{item.medications.map((med) => `${med.name} ${med.dosage}`).join(" · ")}</p></div><a className="icon-button" href={`/api/export?type=prescription&id=${item.id}`} aria-label="Télécharger l'ordonnance"><Download size={17} /></a></div>) : <EmptyState title="Aucune ordonnance" />}</div>}{tab === "documents" && <div className="detail-list">{detail.documents.length ? detail.documents.map((item) => <div className="detail-list-row" key={item.id}><div className="list-icon purple"><FileText size={17} /></div><div><strong>{item.title}</strong><p>{item.fileName}</p></div>{role !== "admin" && <div className="row-actions"><button type="button" className="icon-button" onClick={() => setPreviewDoc(item)} aria-label="Aperçu du document"><Eye size={17} /></button><a className="icon-button" href={`/api/documents/${item.id}`} aria-label="Télécharger le document"><Download size={17} /></a></div>}</div>) : <EmptyState title="Aucun document" />}</div>}<div className="modal-actions"><button className="btn btn-outline" onClick={onClose}>Fermer</button>{role !== "admin" && <a className="btn btn-soft" href={`/api/export?type=dossier&patientId=${patientId}`}><Download size={16} />Exporter le dossier</a>}{onConsult && <button className="btn btn-primary" onClick={() => { onConsult(detail.patient.id); onClose(); }}><CalendarDays size={16} />Nouvelle consultation</button>}</div></>}</Modal><DocumentPreviewModal doc={previewDoc} onClose={() => setPreviewDoc(null)} /></>;
 }
 
 export function SearchField({ value, onChange, placeholder = "Rechercher...", className = "" }: { value: string; onChange: (value: string) => void; placeholder?: string; className?: string }) {
@@ -144,6 +171,12 @@ export function EditRecordModal({ record, onClose, act, toast }: { record: Medic
   const [description, setDescription] = useState(record?.description || "");
   const [details, setDetails] = useState(record?.details || "");
   const [saving, setSaving] = useState(false);
+  const [prevRecordId, setPrevRecordId] = useState<number | null>(record?.id ?? null);
+  if ((record?.id ?? null) !== prevRecordId) {
+    setPrevRecordId(record?.id ?? null);
+    setDescription(record?.description || "");
+    setDetails(record?.details || "");
+  }
   return <Modal open={Boolean(record)} onClose={onClose} title="Modifier le compte rendu" subtitle="La modification est horodatée et rattachée à votre compte." size="medium">
     <form className="form-stack" onSubmit={async (event) => {
       event.preventDefault(); if (!record) return; setSaving(true);

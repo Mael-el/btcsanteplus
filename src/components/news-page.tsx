@@ -77,7 +77,7 @@ export function NewsPageClient() {
               <ArrowLeft size={15} /> Retour à l’accueil
             </Link>
             <div className="public-kicker">
-              <span />INFORMATIONS & SANTÉ PUBLIQUE
+              INFORMATIONS & SANTÉ PUBLIQUE
             </div>
             <h1>Actualités médicales et conseils de prévention</h1>
             <p>
