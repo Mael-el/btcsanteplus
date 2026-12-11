@@ -374,7 +374,7 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
               <button className="text-link" onClick={() => go("subscription")}>Renouveler</button>
             </div>
           )}
-          <PageTransition>
+          <PageTransition key={validPage}>
             {validPage === "subscription" && (role === "doctor" || role === "hospital") ? <SubscriptionPaymentPageClient initialPlan={role === "hospital" ? "professionnel" : "essentiel"} embedded /> : role === "patient" ? (validPage === "ayaba" ? <AyabaPage /> : <PatientPage page={validPage} {...screenProps} />) : role === "doctor" ? (validPage === "ayaba" ? <AyabaPage /> : <DoctorPage page={validPage} {...screenProps} />) : role === "hospital" ? (validPage === "ayaba" ? <AyabaPage /> : <HospitalPage page={validPage} {...screenProps} />) : (validPage === "ayaba" ? <AyabaPage /> : <AdminPage page={validPage} {...screenProps} />)}
           </PageTransition>
           <footer className="app-footer">

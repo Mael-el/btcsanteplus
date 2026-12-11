@@ -13605,6 +13605,244 @@ html[data-theme="dark"] .topbar {
   }
 }
 
+/* --- Système d'animations enrichi (espaces connectés & pages) ----------- */
+@keyframes backdrop-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modal-spring {
+  from { opacity: 0; transform: translate3d(0, 22px, 0) scale(.95); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes popover-drop {
+  from { opacity: 0; transform: translate3d(0, -10px, 0) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ayaba-slide {
+  from { opacity: 0; transform: translate3d(0, 24px, 0) scale(.94); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes btn-sheen {
+  0% { transform: translateX(-140%) skewX(-18deg); }
+  100% { transform: translateX(240%) skewX(-18deg); }
+}
+
+@keyframes bar-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes progress-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes chat-pop {
+  from { opacity: 0; transform: translate3d(0, 10px, 0) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes blood-warn-pulse {
+  0%, 100% { box-shadow: var(--shadow-xs), 0 0 0 0 rgba(217, 56, 72, .22); }
+  50% { box-shadow: var(--shadow-xs), 0 0 0 6px rgba(217, 56, 72, 0); }
+}
+
+@keyframes hero-halo {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: .7; }
+  50% { transform: translate3d(-16px, 12px, 0) scale(1.07); opacity: 1; }
+}
+
+@keyframes heartbeat-soft {
+  0%, 100% { transform: scale(1); }
+  30% { transform: scale(1.16); }
+  55% { transform: scale(.98); }
+  75% { transform: scale(1.1); }
+}
+
+/* Entrées de modales, menus contextuels et assistante AYABA */
+.modal-backdrop {
+  animation: backdrop-fade .22s ease-out;
+}
+
+.modal-panel {
+  animation: modal-spring .32s cubic-bezier(.16, 1, .3, 1);
+}
+
+.popover {
+  transform-origin: top right;
+  animation: popover-drop .22s cubic-bezier(.16, 1, .3, 1);
+}
+
+.ayaba-panel {
+  transform-origin: bottom right;
+  animation: ayaba-slide .3s cubic-bezier(.16, 1, .3, 1);
+}
+
+.ayaba-launcher {
+  animation: ayaba-pulse 3.2s ease-in-out infinite;
+}
+
+.ayaba-launcher svg {
+  transition: transform .3s cubic-bezier(.16, 1, .3, 1);
+}
+
+.ayaba-launcher:hover svg {
+  transform: rotate(18deg) scale(1.15);
+}
+
+/* Éclat lumineux sur les boutons principaux */
+.btn-primary::after,
+.topbar-quick-action::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 46%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .26), transparent);
+  transform: translateX(-140%) skewX(-18deg);
+  pointer-events: none;
+}
+
+.topbar-quick-action {
+  position: relative;
+  overflow: hidden;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover:not(:disabled)::after,
+  .topbar-quick-action:hover::after {
+    animation: btn-sheen .7s ease forwards;
+  }
+
+  .metric-card .metric-icon,
+  .list-icon,
+  .table-icon {
+    transition: transform .25s cubic-bezier(.16, 1, .3, 1);
+  }
+
+  .metric-card:hover .metric-icon,
+  .service-card:hover .list-icon,
+  .location-card:hover .location-icon {
+    transform: scale(1.1) rotate(-5deg);
+  }
+
+  .nav-item svg {
+    transition: transform .2s cubic-bezier(.16, 1, .3, 1);
+  }
+
+  .nav-item:hover svg {
+    transform: translateX(2px) scale(1.06);
+  }
+
+  .sidebar-emergency:hover svg:first-child {
+    animation: heartbeat-soft .9s ease-in-out infinite;
+  }
+}
+
+/* Révélation en cascade des grilles et listes dans les pages connectées */
+.metrics-grid > *,
+.service-grid > *,
+.blood-grid > *,
+.doctor-grid > *,
+.location-grid > *,
+.hospital-cards > *,
+.quick-actions > * {
+  animation: reveal-up .46s cubic-bezier(.16, 1, .3, 1) backwards;
+}
+
+.metrics-grid > *:nth-child(1),
+.service-grid > *:nth-child(1),
+.blood-grid > *:nth-child(1),
+.doctor-grid > *:nth-child(1),
+.location-grid > *:nth-child(1),
+.hospital-cards > *:nth-child(1),
+.quick-actions > *:nth-child(1) { animation-delay: 30ms; }
+
+.metrics-grid > *:nth-child(2),
+.service-grid > *:nth-child(2),
+.blood-grid > *:nth-child(2),
+.doctor-grid > *:nth-child(2),
+.location-grid > *:nth-child(2),
+.hospital-cards > *:nth-child(2),
+.quick-actions > *:nth-child(2) { animation-delay: 80ms; }
+
+.metrics-grid > *:nth-child(3),
+.service-grid > *:nth-child(3),
+.blood-grid > *:nth-child(3),
+.doctor-grid > *:nth-child(3),
+.location-grid > *:nth-child(3),
+.hospital-cards > *:nth-child(3),
+.quick-actions > *:nth-child(3) { animation-delay: 130ms; }
+
+.metrics-grid > *:nth-child(4),
+.service-grid > *:nth-child(4),
+.blood-grid > *:nth-child(4),
+.doctor-grid > *:nth-child(4),
+.location-grid > *:nth-child(4),
+.hospital-cards > *:nth-child(4),
+.quick-actions > *:nth-child(4) { animation-delay: 180ms; }
+
+.service-grid > *:nth-child(n+5),
+.blood-grid > *:nth-child(n+5),
+.doctor-grid > *:nth-child(n+5),
+.location-grid > *:nth-child(n+5),
+.hospital-cards > *:nth-child(n+5) { animation-delay: 220ms; }
+
+/* Halo ambiant sur les bannières sombres */
+.profile-overview-card,
+.record-summary,
+.report-header,
+.assistant-welcome,
+.assistant-clinical-card {
+  overflow: hidden;
+}
+
+.profile-overview-card::after,
+.record-summary::after,
+.report-header::after,
+.assistant-welcome::after,
+.assistant-clinical-card::after {
+  content: "";
+  position: absolute;
+  top: -70px;
+  right: -70px;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(74, 222, 128, .22) 0%, rgba(242, 183, 5, .1) 48%, transparent 72%);
+  pointer-events: none;
+  z-index: 0;
+  animation: hero-halo 8.5s ease-in-out infinite;
+}
+
+/* Graphiques, jauges, bulles de chat & alertes */
+.progress-track > i {
+  transform-origin: left center;
+  animation: progress-grow .65s cubic-bezier(.16, 1, .3, 1);
+}
+
+.mini-bars > div > i {
+  transform-origin: bottom center;
+  animation: bar-grow .65s cubic-bezier(.16, 1, .3, 1);
+}
+
+.chat-bubble {
+  animation: chat-pop .26s cubic-bezier(.16, 1, .3, 1);
+}
+
+.blood-card.low {
+  animation: blood-warn-pulse 2.6s ease-in-out infinite;
+}
+
+.alert-banner,
+.alert-urgent,
+.interaction-warning {
+  animation: reveal-up .35s cubic-bezier(.16, 1, .3, 1);
+}
+
 /* --- Respect strict de la préférence de mouvement réduit ------------------ */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -13643,22 +13881,41 @@ html[data-theme="dark"] .topbar {
   .legal-grid section,
   .service-card,
   .blood-card,
+  .blood-card.low,
   .doctor-card,
   .hospital-card,
   .contact-method,
   .legal-mark,
   .contact-logo,
-  .ayaba-launcher {
+  .ayaba-launcher,
+  .ayaba-panel,
+  .modal-backdrop,
+  .modal-panel,
+  .popover,
+  .chat-bubble,
+  .progress-track > i,
+  .mini-bars > div > i,
+  .metrics-grid > *,
+  .service-grid > *,
+  .blood-grid > *,
+  .doctor-grid > *,
+  .location-grid > *,
+  .hospital-cards > *,
+  .quick-actions > * {
     animation: none !important;
   }
 
   .btn:hover,
   .btn:hover svg,
   .metric-card:hover,
+  .metric-card:hover .metric-icon,
+  .service-card:hover .list-icon,
+  .location-card:hover .location-icon,
   .news-full-card:hover,
   .legal-grid section:hover,
   .contact-method:hover,
   .nav-item:hover,
+  .nav-item:hover svg,
   .service-card:hover,
   .blood-card:hover,
   .doctor-card:hover,
@@ -13667,6 +13924,7 @@ html[data-theme="dark"] .topbar {
   .qr-card:hover,
   .sidebar-emergency:hover,
   .ayaba-launcher:hover,
+  .ayaba-launcher:hover svg,
   .public-hero .btn:hover,
   .topbar-quick-action:hover,
   .quick-pick-chip:hover {

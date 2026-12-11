@@ -69,7 +69,7 @@ export function ScrollReveal() {
     // surveille les ajouts de nœuds, sans recalculer à chaque rendu mineur.
     const mutation = new MutationObserver(() => {
       window.clearTimeout(mutationTimer);
-      mutationTimer = window.setTimeout(observeNew, 160);
+      mutationTimer = window.setTimeout(observeNew, 40);
     });
 
     const progress = () => {
