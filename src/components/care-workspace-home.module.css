@@ -66,12 +66,21 @@
 .layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, .8fr); gap: 18px; align-items: start; }
 .column { display: grid; gap: 18px; min-width: 0; }
 .feature, .card, .notice { padding: 24px; border: 1px solid var(--border); border-radius: 15px; background: var(--surface); box-shadow: var(--shadow-xs); }
+@property --care-border-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes careBorderSpin {
+  to { --care-border-angle: 360deg; }
+}
 .feature {
   position: relative;
-  border-color: rgba(74, 222, 128, .28);
+  border: 1.5px solid transparent;
   background:
-    radial-gradient(100% 90% at 100% 0%, rgba(242, 183, 5, .18) 0%, transparent 55%),
-    linear-gradient(145deg, #041912 0%, #093626 62%, #0f563d 100%);
+    radial-gradient(100% 90% at 100% 0%, rgba(242, 183, 5, .18) 0%, transparent 55%) padding-box,
+    linear-gradient(145deg, #041912 0%, #093626 62%, #0f563d 100%) padding-box,
+    conic-gradient(from var(--care-border-angle), rgba(74, 222, 128, .18) 0deg, #4ade80 65deg, #f2b705 110deg, rgba(74, 222, 128, .16) 170deg, rgba(74, 222, 128, .18) 360deg) border-box;
   color: #ffffff;
   box-shadow: 0 18px 40px -22px rgba(4, 25, 18, .55);
 }
@@ -125,7 +134,7 @@
 }
 
 .welcome { animation: blockRiseIn .56s cubic-bezier(.22,1.28,.36,1) backwards; }
-.feature { overflow: hidden; animation: blockRiseIn .66s cubic-bezier(.22,1.28,.36,1) .08s backwards; }
+.feature { overflow: hidden; animation: blockRiseIn .66s cubic-bezier(.22,1.28,.36,1) .08s backwards, careBorderSpin 6.5s linear infinite; }
 .card { animation: blockRiseIn .66s cubic-bezier(.22,1.28,.36,1) .16s backwards; }
 .notice { animation: blockRiseIn .66s cubic-bezier(.22,1.28,.36,1) .24s backwards; }
 .feature::before {

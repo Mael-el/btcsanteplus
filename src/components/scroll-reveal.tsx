@@ -100,6 +100,19 @@ export function ScrollReveal() {
       target.style.setProperty("--spot-y", `${y.toFixed(1)}%`);
     };
 
+    const onPointerDown = (event: PointerEvent) => {
+      const target = (event.target as HTMLElement | null)?.closest<HTMLElement>(
+        "button, a, .card, .metric-card, .service-card, .blood-card, .doctor-card, .location-card"
+      );
+      if (!target || !event.clientX || !event.clientY) return;
+      const ring = document.createElement("span");
+      ring.className = "ui-tap-ring";
+      ring.style.left = `${event.clientX}px`;
+      ring.style.top = `${event.clientY}px`;
+      document.body.appendChild(ring);
+      window.setTimeout(() => ring.remove(), 650);
+    };
+
     const onReducedChange = () => {
       if (reduced.matches) {
         root.classList.remove("js-motion");
@@ -117,6 +130,7 @@ export function ScrollReveal() {
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("pointerdown", onPointerDown, { passive: true });
     reduced.addEventListener("change", onReducedChange);
 
     return () => {
@@ -127,6 +141,7 @@ export function ScrollReveal() {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerdown", onPointerDown);
       if (frame) window.cancelAnimationFrame(frame);
       root.style.removeProperty("--scroll-progress");
       root.classList.remove("js-motion");

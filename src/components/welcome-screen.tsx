@@ -155,6 +155,118 @@ function AnimatedStat({ target, suffix = "", label, sub }: { target: number; suf
   );
 }
 
+function HeroConstellation() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let raf = 0;
+    let width = 0;
+    let height = 0;
+    const pointer = { x: -9999, y: -9999 };
+
+    const nodes = Array.from({ length: 28 }, (_, i) => ({
+      x: ((i * 73) % 100) / 100,
+      y: ((i * 41) % 100) / 100,
+      vx: (((i % 5) - 2) || 1) * 0.00022,
+      vy: (((i % 3) - 1) || -1) * 0.0002,
+      r: i % 4 === 0 ? 2.6 : 1.7,
+      gold: i % 5 === 0,
+    }));
+
+    const resize = () => {
+      const parent = canvas.parentElement;
+      if (!parent) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = parent.clientWidth;
+      height = parent.clientHeight;
+      canvas.width = Math.max(1, Math.floor(width * dpr));
+      canvas.height = Math.max(1, Math.floor(height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const draw = () => {
+      ctx.clearRect(0, 0, width, height);
+      for (const n of nodes) {
+        n.x += n.vx;
+        n.y += n.vy;
+        if (n.x < 0 || n.x > 1) n.vx *= -1;
+        if (n.y < 0 || n.y > 1) n.vy *= -1;
+        n.x = Math.max(0, Math.min(1, n.x));
+        n.y = Math.max(0, Math.min(1, n.y));
+      }
+
+      for (let i = 0; i < nodes.length; i += 1) {
+        const a = nodes[i];
+        const ax = a.x * width;
+        const ay = a.y * height;
+
+        const mdx = ax - pointer.x;
+        const mdy = ay - pointer.y;
+        const mdist = Math.hypot(mdx, mdy);
+        if (mdist < 140 && mdist > 0) {
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(pointer.x, pointer.y);
+          ctx.strokeStyle = `rgba(242, 183, 5, ${((1 - mdist / 140) * 0.36).toFixed(3)})`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
+        for (let j = i + 1; j < nodes.length; j += 1) {
+          const b = nodes[j];
+          const bx = b.x * width;
+          const by = b.y * height;
+          const dist = Math.hypot(ax - bx, ay - by);
+          if (dist < 145) {
+            ctx.beginPath();
+            ctx.moveTo(ax, ay);
+            ctx.lineTo(bx, by);
+            ctx.strokeStyle = `rgba(74, 222, 128, ${((1 - dist / 145) * 0.22).toFixed(3)})`;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        }
+
+        ctx.beginPath();
+        ctx.arc(ax, ay, a.r, 0, Math.PI * 2);
+        ctx.fillStyle = a.gold ? "rgba(242, 183, 5, 0.72)" : "rgba(134, 239, 172, 0.65)";
+        ctx.fill();
+      }
+      raf = window.requestAnimationFrame(draw);
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = e.clientX - rect.left;
+      pointer.y = e.clientY - rect.top;
+    };
+    const onPointerLeave = () => {
+      pointer.x = -9999;
+      pointer.y = -9999;
+    };
+
+    resize();
+    raf = window.requestAnimationFrame(draw);
+    window.addEventListener("resize", resize);
+    const parent = canvas.parentElement;
+    parent?.addEventListener("pointermove", onPointerMove, { passive: true });
+    parent?.addEventListener("pointerleave", onPointerLeave);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener("resize", resize);
+      parent?.removeEventListener("pointermove", onPointerMove);
+      parent?.removeEventListener("pointerleave", onPointerLeave);
+    };
+  }, []);
+
+  return <canvas ref={canvasRef} className={styles.heroCanvas} aria-hidden="true" />;
+}
+
 function ScrollStory({ onRegister }: { onRegister: () => void }) {
   const ref = useRef<HTMLElement>(null);
   const [chapter, setChapter] = useState(0);
@@ -307,9 +419,18 @@ export function WelcomeScreen({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeStep, setActiveStep] = useState(0);
+  const [autoCycle, setAutoCycle] = useState(true);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [showMobileDock, setShowMobileDock] = useState(false);
   const pageRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!autoCycle || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => {
+      setActiveStep((prev) => (prev + 1) % processSteps.length);
+    }, 5200);
+    return () => window.clearInterval(timer);
+  }, [autoCycle]);
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -489,6 +610,7 @@ export function WelcomeScreen({
 
       <main>
         <section className={styles.hero}>
+          <HeroConstellation />
           <div className={styles.heroOrbit} aria-hidden="true" />
           <div className={styles.heroGlowOrbA} aria-hidden="true" />
           <div className={styles.heroGlowOrbB} aria-hidden="true" />
@@ -540,8 +662,12 @@ export function WelcomeScreen({
                   <strong>Votre parcours, à portée de main</strong>
                   <small>Pour vous accompagner au quotidien.</small>
                 </div>
+                <svg className={styles.ecgWave} viewBox="0 0 96 28" aria-hidden="true">
+                  <path d="M2 15h18l5-10 6 20 6-15 4 5h16l5-8 5 16 5-12 4 4h20" />
+                </svg>
               </div>
               <div className={styles.visualBadge}>
+                <span className={styles.liveDot} aria-hidden="true" />
                 <Activity size={15} /> Dossier & NPI sécurisés
               </div>
             </div>
@@ -663,7 +789,10 @@ export function WelcomeScreen({
                     aria-selected={activeStep === index}
                     key={step.number}
                     className={`${styles.processTab} ${activeStep === index ? styles.processTabActive : ""}`}
-                    onClick={() => setActiveStep(index)}
+                    onClick={() => {
+                      setAutoCycle(false);
+                      setActiveStep(index);
+                    }}
                   >
                     <b>{step.number}</b>
                     <span>{step.label}</span>

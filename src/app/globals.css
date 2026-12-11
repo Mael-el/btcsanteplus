@@ -13367,18 +13367,47 @@ html[data-theme="dark"] .topbar {
 }
 
 /* Bandeaux forest-émeraude communs aux sous-pages des espaces */
+@property --global-border-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes conic-border-spin {
+  to { --global-border-angle: 360deg; }
+}
+
+@keyframes tap-ring-burst {
+  0% { transform: translate(-50%, -50%) scale(.15); opacity: .75; }
+  100% { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
+}
+
+.ui-tap-ring {
+  position: fixed;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid rgba(34, 197, 94, .65);
+  background: radial-gradient(circle, rgba(74, 222, 128, .28) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 9999;
+  animation: tap-ring-burst .56s cubic-bezier(.16, 1, .3, 1) forwards;
+}
+
 .profile-overview-card,
 .record-summary,
 .report-header,
 .assistant-welcome,
 .assistant-clinical-card {
   position: relative;
-  border: 1px solid rgba(74, 222, 128, .28);
+  border: 1.5px solid transparent;
   background:
-    radial-gradient(100% 90% at 100% 0%, rgba(242, 183, 5, .18) 0%, transparent 56%),
-    linear-gradient(145deg, #041912 0%, #083324 62%, #0f543b 100%);
+    radial-gradient(100% 90% at 100% 0%, rgba(242, 183, 5, .18) 0%, transparent 56%) padding-box,
+    linear-gradient(145deg, #041912 0%, #083324 62%, #0f543b 100%) padding-box,
+    conic-gradient(from var(--global-border-angle), rgba(74, 222, 128, .18) 0deg, #4ade80 65deg, #f2b705 110deg, rgba(74, 222, 128, .15) 170deg, rgba(74, 222, 128, .18) 360deg) border-box;
   color: #ffffff;
   box-shadow: 0 18px 40px -22px rgba(4, 25, 18, .55);
+  animation: block-rise-3d .6s cubic-bezier(.22, 1.28, .36, 1) backwards, conic-border-spin 6.5s linear infinite;
 }
 
 .profile-overview-card > *,
@@ -14083,11 +14112,13 @@ html[data-theme="dark"] .topbar {
     gap: 4px;
     padding: 6px;
     border-radius: 18px;
-    background: rgba(5, 29, 20, .94);
-    border: 1px solid rgba(74, 222, 128, .3);
+    background:
+      linear-gradient(135deg, rgba(5, 29, 20, .96), rgba(9, 44, 30, .96)) padding-box,
+      conic-gradient(from var(--global-border-angle), rgba(74, 222, 128, .22) 0deg, #4ade80 70deg, #f2b705 110deg, rgba(74, 222, 128, .2) 170deg, rgba(74, 222, 128, .22) 360deg) border-box;
+    border: 1.5px solid transparent;
     backdrop-filter: blur(16px);
     box-shadow: 0 18px 36px -10px rgba(4, 25, 18, .65);
-    animation: modal-spring .35s cubic-bezier(.16, 1, .3, 1);
+    animation: modal-spring .35s cubic-bezier(.16, 1, .3, 1), conic-border-spin 7s linear infinite;
   }
 
   .mobile-bottom-item {
@@ -14177,6 +14208,7 @@ html[data-theme="dark"] .topbar {
     scroll-behavior: auto !important;
   }
 
+  .ui-tap-ring { display: none !important; }
   .public-kicker span,
   .hero-eyebrow span,
   .breadcrumb::before,

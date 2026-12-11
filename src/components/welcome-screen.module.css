@@ -170,7 +170,7 @@
   border: 1px solid rgba(74, 222, 128, .28);
   backdrop-filter: blur(10px);
   color: #ffffff;
-  max-width: 360px;
+  max-width: 430px;
   display: flex;
   gap: 12px;
   align-items: center;
@@ -569,6 +569,74 @@
   100% { background-position: 200% 50%; }
 }
 
+@property --border-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes borderSpin {
+  to { --border-angle: 360deg; }
+}
+
+@keyframes ecgDraw {
+  0% { stroke-dashoffset: 180; opacity: .55; }
+  55% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: -180; opacity: .55; }
+}
+
+@keyframes liveDotSonar {
+  0% { transform: scale(1); opacity: .9; }
+  75% { transform: scale(2.5); opacity: 0; }
+  100% { transform: scale(2.5); opacity: 0; }
+}
+
+.heroCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ecgWave {
+  width: 82px;
+  height: 28px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.ecgWave path {
+  fill: none;
+  stroke: #4ade80;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 180;
+  filter: drop-shadow(0 0 6px rgba(74, 222, 128, .75));
+  animation: ecgDraw 2.6s linear infinite;
+}
+
+.liveDot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 8px #4ade80;
+  flex-shrink: 0;
+}
+
+.liveDot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #4ade80;
+  animation: liveDotSonar 1.9s ease-out infinite;
+}
+
 .heroGlowOrbA,
 .heroGlowOrbB {
   position: absolute;
@@ -822,12 +890,13 @@
   border-radius: 18px;
   padding: 36px;
   background:
-    radial-gradient(95% 90% at 100% 0%, rgba(242, 183, 5, .2) 0%, transparent 56%),
-    linear-gradient(150deg, #041912 0%, #093626 62%, #0f563d 100%);
-  border: 1px solid rgba(74, 222, 128, .28);
+    radial-gradient(95% 90% at 100% 0%, rgba(242, 183, 5, .2) 0%, transparent 56%) padding-box,
+    linear-gradient(150deg, #041912 0%, #093626 62%, #0f563d 100%) padding-box,
+    conic-gradient(from var(--border-angle), rgba(74, 222, 128, .18) 0deg, #4ade80 65deg, #f2b705 110deg, rgba(74, 222, 128, .16) 170deg, rgba(74, 222, 128, .18) 360deg) border-box;
+  border: 1.5px solid transparent;
   color: #ffffff;
   box-shadow: 0 24px 48px -22px rgba(4, 25, 18, .62);
-  animation: showcasePop .4s cubic-bezier(.16,1,.3,1);
+  animation: showcasePop .45s cubic-bezier(.22,1.28,.36,1), borderSpin 6s linear infinite;
 }
 .processShowcaseHead {
   display: flex;
@@ -1079,11 +1148,13 @@
     gap: 10px;
     padding: 8px;
     border-radius: 16px;
-    background: rgba(5, 29, 20, .94);
-    border: 1px solid rgba(74, 222, 128, .35);
+    background:
+      linear-gradient(135deg, rgba(5, 29, 20, .96), rgba(9, 44, 30, .96)) padding-box,
+      conic-gradient(from var(--border-angle), rgba(74, 222, 128, .22) 0deg, #4ade80 70deg, #f2b705 110deg, rgba(74, 222, 128, .2) 170deg, rgba(74, 222, 128, .22) 360deg) border-box;
+    border: 1.5px solid transparent;
     backdrop-filter: blur(14px);
     box-shadow: 0 18px 40px -10px rgba(0, 0, 0, .55);
-    animation: dockSlideUp .28s cubic-bezier(.16,1,.3,1);
+    animation: dockSlideUp .28s cubic-bezier(.16,1,.3,1), borderSpin 6.5s linear infinite;
   }
   .mobileDockLogin, .mobileDockRegister {
     min-height: 44px;
@@ -1130,6 +1201,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .page *, .page *::before, .page *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .heroCanvas { display: none; }
   .storySticky { position: relative; top: auto; }
   .storyImage { transform: none; will-change: auto; }
 }
