@@ -225,6 +225,33 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
   const screenProps: ScreenProps = { data, go, act, refresh, toast, search, selectedPatientId, setSelectedPatientId, openEmergency: () => setEmergencyOpen(true) };
   const searchSubmit = (event: FormEvent) => { event.preventDefault(); if (role === "patient") setPage("appointments"); else if (role === "admin") setPage("users"); else setPage("patients"); setMobileMenu(false); };
 
+  const mobileNavItems: Record<Role, Array<{ id: string; label: string; icon: LucideIcon }>> = {
+    patient: [
+      { id: "overview", label: "Accueil", icon: LayoutDashboard },
+      { id: "appointments", label: "RDV", icon: CalendarDays },
+      { id: "records", label: "Dossier", icon: FileHeart },
+      { id: "locations", label: "Centres", icon: MapPin },
+    ],
+    doctor: [
+      { id: "overview", label: "Accueil", icon: LayoutDashboard },
+      { id: "agenda", label: "Agenda", icon: CalendarDays },
+      { id: "patients", label: "Patients", icon: Users },
+      { id: "consultations", label: "Consulter", icon: Stethoscope },
+    ],
+    hospital: [
+      { id: "overview", label: "Accueil", icon: LayoutDashboard },
+      { id: "agenda", label: "Agenda", icon: CalendarDays },
+      { id: "patients", label: "Patients", icon: Users },
+      { id: "pharmacy", label: "Stocks", icon: Pill },
+    ],
+    admin: [
+      { id: "overview", label: "Accueil", icon: LayoutDashboard },
+      { id: "access", label: "Demandes", icon: UserCheck },
+      { id: "users", label: "Comptes", icon: Users },
+      { id: "hospitals", label: "Centres", icon: Hospital },
+    ],
+  };
+
   return (
     <div className="app-shell page-transition">
       {mobileMenu && <button className="mobile-overlay" onClick={() => setMobileMenu(false)} aria-label="Fermer le menu" />}
@@ -387,6 +414,33 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
       <button className="ayaba-launcher" onClick={() => setAyabaOpen(true)} aria-label="Ouvrir AYABA, assistante BTCsanté+">
         <Sparkles size={17} />AYABA
       </button>
+      <nav className="mobile-bottom-nav" aria-label="Navigation rapide mobile">
+        {mobileNavItems[role].map((item) => {
+          const Icon = item.icon;
+          const active = activeNavigation === item.id;
+          return (
+            <button
+              type="button"
+              key={item.id}
+              className={`mobile-bottom-item ${active ? "active" : ""}`}
+              onClick={() => go(item.id)}
+              aria-current={active ? "page" : undefined}
+            >
+              <span className="mobile-bottom-icon"><Icon size={19} strokeWidth={active ? 2.3 : 1.9} /></span>
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          className={`mobile-bottom-item ${mobileMenu ? "active" : ""}`}
+          onClick={() => setMobileMenu(true)}
+          aria-label="Plus de rubriques"
+        >
+          <span className="mobile-bottom-icon"><Menu size={19} /></span>
+          <span>Menu</span>
+        </button>
+      </nav>
       <AyabaPanel open={ayabaOpen} onClose={() => setAyabaOpen(false)} />
       <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} onAuthenticated={async () => { await refresh(); go("overview"); }} toast={toast} />
       <Modal open={emergencyOpen} onClose={() => setEmergencyOpen(false)} title="Besoin d’aide urgente ?" subtitle="Au Bénin, ces services sont joignables directement par téléphone." size="small">

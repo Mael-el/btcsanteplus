@@ -13843,6 +13843,125 @@ html[data-theme="dark"] .topbar {
   animation: reveal-up .35s cubic-bezier(.16, 1, .3, 1);
 }
 
+/* --- Expérience mobile connectée (navigation basse, onglets & tactile) --- */
+.mobile-bottom-nav {
+  display: none;
+}
+
+.mobile-overlay {
+  animation: backdrop-fade .22s ease-out;
+}
+
+@media (max-width: 1080px) {
+  .sidebar {
+    transition: transform .32s cubic-bezier(.16, 1, .3, 1);
+  }
+}
+
+@media (max-width: 860px) {
+  .content-area {
+    padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .ayaba-launcher {
+    right: 14px;
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .mobile-bottom-nav {
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    z-index: 54;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    padding: 6px;
+    border-radius: 18px;
+    background: rgba(5, 29, 20, .94);
+    border: 1px solid rgba(74, 222, 128, .3);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 18px 36px -10px rgba(4, 25, 18, .65);
+    animation: modal-spring .35s cubic-bezier(.16, 1, .3, 1);
+  }
+
+  .mobile-bottom-item {
+    border: 0;
+    background: transparent;
+    color: #b7dcc6;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 50px;
+    padding: 4px 2px;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: color .2s ease, background .2s ease, transform .15s cubic-bezier(.16, 1, .3, 1);
+  }
+
+  .mobile-bottom-icon {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 26px;
+    border-radius: 999px;
+    transition: transform .22s cubic-bezier(.16, 1, .3, 1), background .22s ease;
+  }
+
+  .mobile-bottom-item.active {
+    color: #ffffff;
+  }
+
+  .mobile-bottom-item.active .mobile-bottom-icon {
+    background: linear-gradient(135deg, #18a957, #0d7a4f);
+    color: #ffffff;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px -6px rgba(34, 197, 94, .65);
+  }
+
+  .mobile-bottom-item:active {
+    transform: scale(.91);
+  }
+}
+
+@media (max-width: 640px) {
+  .tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding-bottom: 6px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tabs button {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+    white-space: nowrap;
+  }
+
+  .metric-card:active,
+  .service-card:active,
+  .blood-card:active,
+  .location-card:active,
+  .quick-pick-chip:active,
+  .agenda-row:active,
+  .prescription-item:active {
+    transform: scale(.98);
+  }
+}
+
 /* --- Respect strict de la préférence de mouvement réduit ------------------ */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -13889,6 +14008,8 @@ html[data-theme="dark"] .topbar {
   .contact-logo,
   .ayaba-launcher,
   .ayaba-panel,
+  .mobile-bottom-nav,
+  .mobile-overlay,
   .modal-backdrop,
   .modal-panel,
   .popover,
@@ -14093,6 +14214,7 @@ html[data-theme="dark"] .topbar {
   .sidebar,
   .topbar,
   .ayaba-launcher,
+  .mobile-bottom-nav,
   .app-footer,
   .modal-close,
   .modal-actions {
