@@ -125,18 +125,27 @@
   100% { transform: translateX(260%) skewX(-20deg); opacity: 0; }
 }
 @keyframes auroraDrift {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: .75; }
-  50% { transform: translate3d(-18px, 12px, 0) scale(1.1); opacity: 1; }
+  0%, 100% { border-radius: 58% 42% 64% 36% / 44% 62% 38% 56%; transform: translate3d(0, 0, 0) scale(1); opacity: .78; }
+  50% { border-radius: 40% 60% 36% 64% / 58% 40% 60% 42%; transform: translate3d(-26px, 18px, 0) scale(1.18); opacity: 1; }
+}
+@keyframes tileDance {
+  0%, 100% { transform: perspective(900px) translate3d(0, 0, 0) rotateX(0deg); }
+  50% { transform: perspective(900px) translate3d(0, -6px, 0) rotateX(3deg); }
+}
+@keyframes cardBreathe {
+  0%, 100% { transform: translate3d(0, calc(var(--scroll-sin, 0) * 3px), 0); }
+  50% { transform: translate3d(0, calc(-4px + var(--scroll-sin, 0) * 3px), 0); }
 }
 @keyframes iconFloat {
-  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
-  50% { transform: translate3d(0, -4px, 0) rotate(-3deg); }
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  33% { transform: translate3d(2px, -5px, 0) rotate(-6deg) scale(1.07); }
+  66% { transform: translate3d(-2px, -3px, 0) rotate(5deg) scale(1.04); }
 }
 
 .welcome { animation: blockRiseIn .56s cubic-bezier(.22,1.28,.36,1) backwards; }
-.feature { overflow: hidden; animation: blockRiseIn .66s cubic-bezier(.22,1.28,.36,1) .08s backwards, careBorderSpin 6.5s linear infinite; }
-.card { animation: blockRiseIn .66s cubic-bezier(.22,1.28,.36,1) .16s backwards; }
-.notice { animation: blockRiseIn .66s cubic-bezier(.22,1.28,.36,1) .24s backwards; }
+.feature { overflow: hidden; animation: blockRiseIn .66s cubic-bezier(.22,1.28,.36,1) .08s backwards, careBorderSpin 6s linear infinite, cardBreathe 6.4s ease-in-out .8s infinite; }
+.card { animation: blockRiseIn .66s cubic-bezier(.22,1.28,.36,1) .16s backwards, cardBreathe 6.8s ease-in-out 1.2s infinite; }
+.notice { animation: blockRiseIn .66s cubic-bezier(.22,1.28,.36,1) .24s backwards, cardBreathe 5.6s ease-in-out 1.6s infinite; }
 .feature::before {
   content: "";
   position: absolute;
@@ -145,7 +154,7 @@
   width: 280px;
   height: 280px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(74, 222, 128, .24) 0%, rgba(242, 183, 5, .1) 48%, transparent 72%);
+  background: radial-gradient(circle, rgba(74, 222, 128, .28) 0%, rgba(242, 183, 5, .12) 48%, transparent 72%);
   pointer-events: none;
   animation: auroraDrift 7s ease-in-out infinite;
 }
@@ -154,22 +163,22 @@
   position: absolute;
   inset: 0;
   width: 36%;
-  background: linear-gradient(90deg, transparent, rgba(134, 239, 172, .12), transparent);
+  background: linear-gradient(90deg, transparent, rgba(134, 239, 172, .15), transparent);
   pointer-events: none;
-  animation: panelSweep 6.5s ease-in-out infinite;
+  animation: panelSweep 4.8s ease-in-out infinite alternate;
 }
-.summaryTile { animation: tileIn .58s cubic-bezier(.22,1.28,.36,1) backwards; }
-.summaryTile:nth-child(1) { animation-delay: 40ms; }
-.summaryTile:nth-child(2) { animation-delay: 110ms; }
-.summaryTile:nth-child(3) { animation-delay: 180ms; }
-.summaryTile:nth-child(4) { animation-delay: 250ms; }
+.summaryTile { animation: tileIn .58s cubic-bezier(.22,1.28,.36,1) backwards, tileDance 4.6s ease-in-out .65s infinite; }
+.summaryTile:nth-child(1) { animation-delay: 40ms, .65s; }
+.summaryTile:nth-child(2) { animation-delay: 110ms, 1.35s; }
+.summaryTile:nth-child(3) { animation-delay: 180ms, 2.05s; }
+.summaryTile:nth-child(4) { animation-delay: 250ms, 2.75s; }
 .summaryTile > span:first-child { animation: iconFloat 4.6s ease-in-out infinite; }
 .summaryTile > span:first-child, .quickTile > span:first-child { transition: transform .25s cubic-bezier(.22,1.28,.36,1); }
-.quickTile { animation: tileIn .5s cubic-bezier(.22,1.28,.36,1) backwards; }
-.quickTile:nth-child(1) { animation-delay: 80ms; }
-.quickTile:nth-child(2) { animation-delay: 140ms; }
-.quickTile:nth-child(3) { animation-delay: 200ms; }
-.quickTile:nth-child(4) { animation-delay: 260ms; }
+.quickTile { animation: tileIn .5s cubic-bezier(.22,1.28,.36,1) backwards, tileDance 5.2s ease-in-out .9s infinite; }
+.quickTile:nth-child(1) { animation-delay: 80ms, .9s; }
+.quickTile:nth-child(2) { animation-delay: 140ms, 1.5s; }
+.quickTile:nth-child(3) { animation-delay: 200ms, 2.1s; }
+.quickTile:nth-child(4) { animation-delay: 260ms, 2.7s; }
 .row { animation: tileIn .48s cubic-bezier(.22,1.28,.36,1) backwards; }
 .row:nth-child(1) { animation-delay: 80ms; }
 .row:nth-child(2) { animation-delay: 140ms; }

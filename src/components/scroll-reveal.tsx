@@ -144,6 +144,9 @@ export function ScrollReveal() {
       window.removeEventListener("pointerdown", onPointerDown);
       if (frame) window.cancelAnimationFrame(frame);
       root.style.removeProperty("--scroll-progress");
+      root.style.removeProperty("--scroll-sin");
+      root.style.removeProperty("--scroll-cos");
+      root.style.removeProperty("--scroll-deg");
       root.classList.remove("js-motion");
     };
   }, [pathname]);

@@ -169,12 +169,12 @@ function HeroConstellation() {
     let height = 0;
     const pointer = { x: -9999, y: -9999 };
 
-    const nodes = Array.from({ length: 28 }, (_, i) => ({
+    const nodes = Array.from({ length: 38 }, (_, i) => ({
       x: ((i * 73) % 100) / 100,
       y: ((i * 41) % 100) / 100,
-      vx: (((i % 5) - 2) || 1) * 0.00022,
-      vy: (((i % 3) - 1) || -1) * 0.0002,
-      r: i % 4 === 0 ? 2.6 : 1.7,
+      vx: (((i % 5) - 2) || 1) * 0.00028,
+      vy: (((i % 3) - 1) || -1) * 0.00025,
+      r: i % 4 === 0 ? 2.9 : 1.8,
       gold: i % 5 === 0,
     }));
 
@@ -283,6 +283,8 @@ function ScrollStory({ onRegister }: { onRegister: () => void }) {
       if (rect.bottom < 0 || rect.top > viewport) return;
       const progress = Math.max(0, Math.min(1, (viewport - rect.top) / (viewport + rect.height)));
       root.style.setProperty("--story-progress", progress.toFixed(3));
+      root.style.setProperty("--story-sin", Math.sin(progress * Math.PI * 3.5).toFixed(3));
+      root.style.setProperty("--story-cos", Math.cos(progress * Math.PI * 3.5).toFixed(3));
       const focus = viewport * 0.5;
       let nearest = 0;
       let distance = Infinity;
@@ -327,6 +329,7 @@ function ScrollStory({ onRegister }: { onRegister: () => void }) {
         <div className={styles.storySticky} aria-hidden="true">
           <div className={styles.storyImageWrap}>
             <Image src="/images/parcours-sante.jpg" alt="" fill sizes="(max-width: 800px) 100vw, 50vw" className={styles.storyImage} />
+            <div className={styles.storyHaloRing} />
             <div className={styles.storyGradient} />
             <div className={styles.storyBottom}>
               <div className={styles.storyImageTitle}>
@@ -612,6 +615,8 @@ export function WelcomeScreen({
         <section className={styles.hero}>
           <HeroConstellation />
           <div className={styles.heroOrbit} aria-hidden="true" />
+          <div className={styles.heroPlasmaA} aria-hidden="true" />
+          <div className={styles.heroPlasmaB} aria-hidden="true" />
           <div className={styles.heroGlowOrbA} aria-hidden="true" />
           <div className={styles.heroGlowOrbB} aria-hidden="true" />
           <div className={styles.heroInner}>
@@ -690,6 +695,20 @@ export function WelcomeScreen({
                   <i>✳</i>
                   <span>VOTRE SANTÉ COMPTE</span>
                   <i>✳</i>
+                </div>
+              ))}
+            </div>
+            <div className={styles.tickerTrackReverse}>
+              {[0, 1].map((copy) => (
+                <div className={styles.tickerGroup} key={copy}>
+                  <span>PARCOURS FLUIDE</span>
+                  <i>✦</i>
+                  <span>SUIVI CONTINU</span>
+                  <i>✦</i>
+                  <span>DONNÉES MAÎTRISÉES</span>
+                  <i>✦</i>
+                  <span>PENSÉ POUR LE BÉNIN</span>
+                  <i>✦</i>
                 </div>
               ))}
             </div>

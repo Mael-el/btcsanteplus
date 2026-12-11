@@ -13873,7 +13873,25 @@ html[data-theme="dark"] .topbar {
 .content-area .card:nth-of-type(3) { animation-delay: 200ms; }
 .content-area .card:nth-of-type(4) { animation-delay: 260ms; }
 
-/* Révélation en cascade des grilles et listes dans les pages connectées */
+@keyframes grid-wave-dance {
+  0%, 100% { transform: perspective(900px) translate3d(0, 0, 0) rotateX(0deg); }
+  50% { transform: perspective(900px) translate3d(0, -6px, 0) rotateX(2.6deg); }
+}
+
+@keyframes icon-sway-3d {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  33% { transform: translate3d(2px, -4px, 0) rotate(-6deg) scale(1.08); }
+  66% { transform: translate3d(-2px, -2px, 0) rotate(5deg) scale(1.04); }
+}
+
+.metric-card .metric-icon,
+.service-card .list-icon,
+.location-card .location-icon,
+.sidebar-help-icon {
+  animation: icon-sway-3d 4.8s ease-in-out infinite;
+}
+
+/* Révélation en cascade + danse continue en vague des grilles et listes */
 .metrics-grid > *,
 .service-grid > *,
 .blood-grid > *,
@@ -13887,7 +13905,7 @@ html[data-theme="dark"] .topbar {
 .results-grid > *,
 .timeline-list > *,
 .legal-grid > * {
-  animation: reveal-up .58s cubic-bezier(.22, 1.28, .36, 1) backwards;
+  animation: reveal-up .58s cubic-bezier(.22, 1.28, .36, 1) backwards, grid-wave-dance 5.4s ease-in-out .7s infinite;
 }
 
 .metrics-grid > *:nth-child(1),
@@ -13902,7 +13920,7 @@ html[data-theme="dark"] .topbar {
 .prescription-grid > *:nth-child(1),
 .results-grid > *:nth-child(1),
 .timeline-list > *:nth-child(1),
-.legal-grid > *:nth-child(1) { animation-delay: 40ms; }
+.legal-grid > *:nth-child(1) { animation-delay: 40ms, .7s; }
 
 .metrics-grid > *:nth-child(2),
 .service-grid > *:nth-child(2),
@@ -13916,7 +13934,7 @@ html[data-theme="dark"] .topbar {
 .prescription-grid > *:nth-child(2),
 .results-grid > *:nth-child(2),
 .timeline-list > *:nth-child(2),
-.legal-grid > *:nth-child(2) { animation-delay: 110ms; }
+.legal-grid > *:nth-child(2) { animation-delay: 110ms, 1.4s; }
 
 .metrics-grid > *:nth-child(3),
 .service-grid > *:nth-child(3),
@@ -13930,7 +13948,7 @@ html[data-theme="dark"] .topbar {
 .prescription-grid > *:nth-child(3),
 .results-grid > *:nth-child(3),
 .timeline-list > *:nth-child(3),
-.legal-grid > *:nth-child(3) { animation-delay: 180ms; }
+.legal-grid > *:nth-child(3) { animation-delay: 180ms, 2.1s; }
 
 .metrics-grid > *:nth-child(4),
 .service-grid > *:nth-child(4),
@@ -13944,7 +13962,7 @@ html[data-theme="dark"] .topbar {
 .prescription-grid > *:nth-child(4),
 .results-grid > *:nth-child(4),
 .timeline-list > *:nth-child(4),
-.legal-grid > *:nth-child(4) { animation-delay: 250ms; }
+.legal-grid > *:nth-child(4) { animation-delay: 250ms, 2.8s; }
 
 .service-grid > *:nth-child(n+5),
 .blood-grid > *:nth-child(n+5),
@@ -13956,7 +13974,7 @@ html[data-theme="dark"] .topbar {
 .prescription-grid > *:nth-child(n+5),
 .results-grid > *:nth-child(n+5),
 .timeline-list > *:nth-child(n+5),
-.legal-grid > *:nth-child(n+5) { animation-delay: 320ms; }
+.legal-grid > *:nth-child(n+5) { animation-delay: 320ms, 3.4s; }
 
 /* Cascade dynamique des lignes d'agenda, ordonnances, activités et tableaux */
 .agenda-list > *,
@@ -14030,7 +14048,7 @@ html[data-theme="dark"] .topbar {
   background: linear-gradient(90deg, transparent, rgba(134, 239, 172, .12), transparent);
   pointer-events: none;
   z-index: 0;
-  animation: banner-sweep 6.5s ease-in-out infinite;
+  animation: banner-sweep 4.8s ease-in-out infinite alternate;
 }
 
 .profile-overview-card::after,
@@ -14254,6 +14272,10 @@ html[data-theme="dark"] .topbar {
   .contact-method,
   .legal-mark,
   .contact-logo,
+  .metric-card .metric-icon,
+  .service-card .list-icon,
+  .location-card .location-icon,
+  .sidebar-help-icon,
   .ayaba-launcher,
   .ayaba-panel,
   .mobile-bottom-nav,
