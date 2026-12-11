@@ -44,7 +44,7 @@ const navigation: Record<Role, NavGroup[]> = {
   ],
   doctor: [
     { title: "MON ACTIVITÉ", items: [{ id: "overview", label: "Accueil", icon: LayoutDashboard }, { id: "agenda", label: "Mon agenda", icon: CalendarDays }, { id: "patients", label: "Mes patients", icon: Users }, { id: "consultations", label: "Consultations", icon: Stethoscope }, { id: "prescriptions", label: "Ordonnances", icon: Pill }] },
-    { title: "Outils & compte", collapsible: true, icon: Settings2, items: [{ id: "identity", label: "Rechercher un NPI", icon: ScanLine }, { id: "audit", label: "Journal d’audit", icon: ShieldCheck }, { id: "subscription", label: "Mon abonnement", icon: Wallet }, { id: "ayaba", label: "AYABA · Aide", icon: HelpCircle }, { id: "settings", label: "Paramètres", icon: Settings2 }] },
+    { title: "Outils & compte", collapsible: true, icon: Settings2, items: [{ id: "identity", label: "Rechercher un NPI", icon: ScanLine }, { id: "settings", label: "Paramètres", icon: Settings2 }] },
   ],
   hospital: [
     { title: "MON ÉTABLISSEMENT", items: [{ id: "overview", label: "Accueil", icon: LayoutDashboard }, { id: "agenda", label: "Rendez-vous", icon: CalendarDays }, { id: "patients", label: "Patients & dossiers", icon: Users }, { id: "doctors", label: "Équipe médicale", icon: Stethoscope }, { id: "services", label: "Services & lits", icon: BedDouble }, { id: "pharmacy", label: "Pharmacie & stocks", icon: Pill }] },
@@ -388,11 +388,11 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
               {professionalSubscription.isTrial
                 ? `Votre essai gratuit se termine dans ${subscriptionDaysRemaining} jour${subscriptionDaysRemaining > 1 ? "s" : ""}.`
                 : `Votre abonnement se termine dans ${subscriptionDaysRemaining} jour${subscriptionDaysRemaining > 1 ? "s" : ""}.`}
-              <button className="text-link" onClick={() => go("subscription")}>Renouveler</button>
+              <button className="text-link" onClick={() => (role === "doctor" ? router.push("/espace/abonnement") : go("subscription"))}>Renouveler</button>
             </div>
           )}
           <PageTransition key={validPage}>
-            {validPage === "subscription" && (role === "doctor" || role === "hospital") ? <SubscriptionPaymentPageClient initialPlan={role === "hospital" ? "professionnel" : "essentiel"} embedded /> : role === "patient" ? (validPage === "ayaba" ? <AyabaPage /> : <PatientPage page={validPage} {...screenProps} />) : role === "doctor" ? (validPage === "ayaba" ? <AyabaPage /> : <DoctorPage page={validPage} {...screenProps} />) : role === "hospital" ? (validPage === "ayaba" ? <AyabaPage /> : <HospitalPage page={validPage} {...screenProps} />) : (validPage === "ayaba" ? <AyabaPage /> : <AdminPage page={validPage} {...screenProps} />)}
+            {validPage === "subscription" && role === "hospital" ? <SubscriptionPaymentPageClient initialPlan="professionnel" embedded /> : role === "patient" ? <PatientPage page={validPage} {...screenProps} /> : role === "doctor" ? <DoctorPage page={validPage} {...screenProps} /> : role === "hospital" ? (validPage === "ayaba" ? <AyabaPage /> : <HospitalPage page={validPage} {...screenProps} />) : (validPage === "ayaba" ? <AyabaPage /> : <AdminPage page={validPage} {...screenProps} />)}
           </PageTransition>
           <footer className="app-footer">
             <span>© {new Date().getFullYear()} BTCsanté+ Bénin. Tous droits réservés.</span>

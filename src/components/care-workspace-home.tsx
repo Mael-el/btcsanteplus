@@ -103,7 +103,6 @@ export function DoctorWorkspaceHome({ data, go, setSelectedPatientId }: ScreenPr
               <button onClick={() => go("patients")}><Users size={18} /> Mes patients autorisés <ArrowRight size={15} /></button>
               <button onClick={() => go("prescriptions")}><ClipboardList size={18} /> Mes ordonnances <ArrowRight size={15} /></button>
               <button onClick={() => go("identity")}><ScanLine size={18} /> Vérifier un NPI / demander l’accès <ArrowRight size={15} /></button>
-              <button onClick={() => go("audit")}><ShieldCheck size={18} /> Journal d’audit <ArrowRight size={15} /></button>
             </div>
           </section>
           <div className={styles.notice} data-rise="right">
