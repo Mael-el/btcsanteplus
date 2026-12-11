@@ -10,7 +10,7 @@ import { DoctorPage } from "@/components/doctor-pages";
 import { HospitalPage } from "@/components/hospital-pages";
 import { PatientPage } from "@/components/patient-pages";
 import { AyabaPage, AyabaPanel } from "@/components/ayaba-assistant";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { ThemeMenuSwitch } from "@/components/theme-toggle";
 import { PushNotificationControls } from "@/components/push-notifications";
 import { ProfessionalWorkspace } from "@/components/professional-workspace";
 import { isLimitedProfessional } from "@/lib/professional-roles";
@@ -254,11 +254,13 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
         </div>
         <div className="sidebar-scroll">
           {groups.filter((group) => !group.hidden).map((group) => {
-            const expanded = patientSections[group.title] ?? true;
+            const hasActive = group.items.some((item) => item.id === activeNavigation);
+            const defaultExpanded = role === "patient" || role === "doctor" || hasActive;
+            const expanded = patientSections[group.title] ?? defaultExpanded;
             return (
             <div className="nav-group" key={group.title}>
-              {group.collapsible ? <button className="nav-item patient-group-toggle" type="button" aria-expanded={expanded} onClick={() => setPatientSections((current) => ({ ...current, [group.title]: !(current[group.title] ?? true) }))}>
-                {group.icon && <group.icon size={19} />}<span>{group.title}</span><ChevronDown size={16} className={expanded ? "patient-group-chevron-open" : "patient-group-chevron"} />
+              {group.collapsible ? <button className="nav-item patient-group-toggle" type="button" aria-expanded={expanded} onClick={() => setPatientSections((current) => ({ ...current, [group.title]: !(current[group.title] ?? defaultExpanded) }))}>
+                {group.icon && <group.icon size={17} />}<span>{group.title}</span><ChevronDown size={15} className={expanded ? "patient-group-chevron-open" : "patient-group-chevron"} />
               </button> : <div className="nav-label">{group.title}</div>}
               {(!group.collapsible || expanded) && group.items.map((item) => {
                 const Icon = item.icon;
@@ -270,7 +272,7 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
                     onClick={() => go(item.id)}
                     aria-current={activeNavigation === item.id ? "page" : undefined}
                   >
-                    <Icon size={19} strokeWidth={activeNavigation === item.id ? 2.25 : 1.9} />
+                    <Icon size={17} strokeWidth={activeNavigation === item.id ? 2.25 : 1.9} />
                     <span>{item.label}</span>
                     {badge > 0 && <PulseBadge className="nav-badge">{badge}</PulseBadge>}
                   </button>
@@ -279,17 +281,19 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
             </div>
             );
           })}
-          <div className="sidebar-help">
-            <div className="sidebar-help-icon"><MessageCircle size={20} /></div>
-            <strong>Besoin d’aide ?</strong>
-            <p>Nous sommes là pour vous accompagner.</p>
-            <button onClick={() => setAyabaOpen(true)}>Demander à AYABA <ArrowRight size={15} /></button>
-          </div>
+          <button type="button" className="sidebar-help-compact" onClick={() => setAyabaOpen(true)}>
+            <span className="sidebar-help-icon"><MessageCircle size={16} /></span>
+            <span><strong>Aide AYABA</strong><small>Assistance rapide</small></span>
+            <ChevronRight size={15} />
+          </button>
           {role === "patient" && (
             <button className="sidebar-emergency" onClick={() => setEmergencyOpen(true)}>
-              <HeartPulse size={18} />Urgence médicale<ChevronRight size={15} />
+              <HeartPulse size={17} />Urgence médicale<ChevronRight size={15} />
             </button>
           )}
+          <div className="sidebar-theme">
+            <ThemeMenuSwitch />
+          </div>
         </div>
         <div className="sidebar-footer">
           <Avatar name={data.user.fullName} size={37} />
@@ -327,8 +331,6 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
               <span>{role === "patient" ? "Rendez-vous" : role === "doctor" ? "Consultation" : role === "hospital" ? "Dossiers" : "Demandes"}</span>
             </button>
             <span className="topbar-divider" />
-            <ThemeToggle compact />
-            <span className="topbar-divider" />
             <div className="topbar-popover-wrap">
               <button className="top-icon-button" onClick={() => { setNotificationMenu(!notificationMenu); setRoleMenu(false); }} aria-label="Notifications">
                 <Bell size={20} />
@@ -364,6 +366,9 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
                   <div className="profile-popover-user">
                     <Avatar name={data.user.fullName} size={43} />
                     <div><strong>{data.user.fullName}</strong><span>{data.user.email}</span></div>
+                  </div>
+                  <div className="profile-popover-theme">
+                    <ThemeMenuSwitch />
                   </div>
                   <div className="profile-menu-title">COMPTE</div>
                   <div className="profile-popover-actions">

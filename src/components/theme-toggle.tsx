@@ -127,3 +127,30 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
     </div>
   );
 }
+
+export function ThemeMenuSwitch() {
+  const choice = useThemeChoice();
+  const isDark = resolveTheme(choice) === "dark";
+
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={isDark}
+      aria-label={isDark ? "Passer en mode clair" : "Passer en mode sombre"}
+      className="theme-menu-switch"
+      onClick={() => setThemeChoice(isDark ? "light" : "dark")}
+    >
+      <span className="theme-menu-switch-icon" aria-hidden="true">
+        {isDark ? <Moon size={16} /> : <Sun size={16} />}
+      </span>
+      <span className="theme-menu-switch-text">
+        <strong>{isDark ? "Mode sombre" : "Mode clair"}</strong>
+        <small>{isDark ? "Apparence sombre" : "Apparence claire"}</small>
+      </span>
+      <span className={`theme-switch-track ${isDark ? "on" : ""}`} aria-hidden="true">
+        <i />
+      </span>
+    </button>
+  );
+}

@@ -37,7 +37,7 @@
 /* En-tête */
 .header {
   position: relative;
-  z-index: 40;
+  z-index: 60;
   background: rgba(5, 29, 20, .96);
   color: #ffffff;
   border-bottom: 1px solid rgba(74, 222, 128, .18);
@@ -527,7 +527,7 @@
     display: block;
     position: fixed;
     inset: 0;
-    z-index: 39;
+    z-index: 58;
     border: 0;
     background: transparent;
   }
@@ -535,7 +535,7 @@
     position: absolute;
     top: calc(100% + 6px);
     right: 20px;
-    z-index: 41;
+    z-index: 61;
     width: min(268px, calc(100vw - 32px));
     display: grid;
     gap: 2px;
@@ -567,6 +567,34 @@
   .mobileNavItem:active {
     background: rgba(255, 255, 255, .07);
     color: #ffffff;
+  }
+  .mobileNavTheme {
+    margin-top: 4px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, .09);
+  }
+  .mobileNavTheme :global(.theme-menu-switch) {
+    padding: 8px 9px;
+    color: rgba(236, 253, 245, .94);
+  }
+  .mobileNavTheme :global(.theme-menu-switch:hover) {
+    background: rgba(255, 255, 255, .07);
+  }
+  .mobileNavTheme :global(.theme-menu-switch-icon) {
+    background: rgba(74, 222, 128, .16);
+    color: #86efac;
+  }
+  .mobileNavTheme :global(.theme-menu-switch-text strong) {
+    color: #ffffff;
+  }
+  .mobileNavTheme :global(.theme-menu-switch-text small) {
+    color: rgba(187, 247, 208, .72);
+  }
+  .mobileNavTheme :global(.theme-switch-track) {
+    background: rgba(255, 255, 255, .22);
+  }
+  .mobileNavTheme :global(.theme-switch-track.on) {
+    background: #16a34a;
   }
   .mobileNavActions {
     display: grid;

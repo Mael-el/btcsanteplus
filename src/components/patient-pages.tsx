@@ -51,6 +51,7 @@ import {
 } from "lucide-react";
 import { PrivacyCenter } from "@/components/privacy-center";
 import { InstallAppButton } from "@/components/pwa";
+import { ThemeMenuSwitch } from "@/components/theme-toggle";
 import {
   Avatar,
   DateTile,
