@@ -12623,6 +12623,37 @@ textarea:focus-visible {
   min-height: 36px;
 }
 
+.profile-popover-theme {
+  padding: 2px 6px 6px;
+}
+
+.sidebar-theme {
+  margin: 4px 4px 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-2);
+}
+
+.sidebar-theme .nav-label {
+  padding: 0 4px;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.profile-popover-theme .theme-toggle,
+.sidebar-theme .theme-toggle {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+}
+
+.profile-popover-theme .theme-toggle button,
+.sidebar-theme .theme-toggle button {
+  padding: 0 6px;
+  font-size: 12.5px;
+  gap: 5px;
+  min-width: 0;
+}
+
 .public-shortcuts {
   bottom: calc(82px + env(safe-area-inset-bottom, 0px));
 }

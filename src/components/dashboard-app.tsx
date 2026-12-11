@@ -290,6 +290,10 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
               <HeartPulse size={18} />Urgence médicale<ChevronRight size={15} />
             </button>
           )}
+          <div className="sidebar-theme">
+            <span className="nav-label">APPARENCE</span>
+            <ThemeToggle />
+          </div>
         </div>
         <div className="sidebar-footer">
           <Avatar name={data.user.fullName} size={37} />
@@ -327,8 +331,6 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
               <span>{role === "patient" ? "Rendez-vous" : role === "doctor" ? "Consultation" : role === "hospital" ? "Dossiers" : "Demandes"}</span>
             </button>
             <span className="topbar-divider" />
-            <ThemeToggle compact />
-            <span className="topbar-divider" />
             <div className="topbar-popover-wrap">
               <button className="top-icon-button" onClick={() => { setNotificationMenu(!notificationMenu); setRoleMenu(false); }} aria-label="Notifications">
                 <Bell size={20} />
@@ -364,6 +366,10 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
                   <div className="profile-popover-user">
                     <Avatar name={data.user.fullName} size={43} />
                     <div><strong>{data.user.fullName}</strong><span>{data.user.email}</span></div>
+                  </div>
+                  <div className="profile-menu-title">THÈME</div>
+                  <div className="profile-popover-theme">
+                    <ThemeToggle />
                   </div>
                   <div className="profile-menu-title">COMPTE</div>
                   <div className="profile-popover-actions">
