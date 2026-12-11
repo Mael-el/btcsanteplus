@@ -403,12 +403,28 @@ function PatientOverview(props: ScreenProps) {
     ...data.prescriptions.map((item) => ({ key: `prescription-${item.id}`, title: "Ordonnance", date: item.createdAt, kind: "Prescription", page: "prescriptions" })),
     ...data.documents.map((item) => ({ key: `document-${item.id}`, title: item.title, date: item.createdAt, kind: "Document", page: "results" })),
   ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 3);
+  const docsAndScripts = data.prescriptions.length + data.documents.length;
+  const pendingPayments = data.payments.filter((item) => item.status === "en attente").length;
 
   return <div className={patientStyles.home}>
     <header className={patientStyles.welcome} data-rise>
-      <div><p className={patientStyles.eyebrow}>MON ESPACE SANTÉ</p><h1>Bonjour, {firstName(data.user.fullName)}.</h1><p>Retrouvez ici l’essentiel de votre suivi.</p></div>
+      <div><p className={patientStyles.eyebrow}>MON ESPACE SANTÉ</p><h1>Bonjour, {firstName(data.user.fullName)}.</h1><p>Tout votre suivi médical, clair et accessible en un clic.</p></div>
       <span><CalendarDays size={16} /> {longDate(new Date(data.serverTime))}</span>
     </header>
+    <div className={patientStyles.summaryStrip}>
+      <button type="button" className={patientStyles.summaryTile} onClick={() => go("appointments")}>
+        <span><CalendarDays size={20} /></span>
+        <div><strong>{upcoming.length}</strong><span>Rendez-vous à venir</span></div>
+      </button>
+      <button type="button" className={patientStyles.summaryTile} onClick={() => go("records")}>
+        <span><FileHeart size={20} /></span>
+        <div><strong>{docsAndScripts}</strong><span>Ordonnances & docs</span></div>
+      </button>
+      <button type="button" className={`${patientStyles.summaryTile} ${pendingPayments > 0 ? patientStyles.summaryTileAlert : ""}`} onClick={() => go("payments")}>
+        <span><Wallet size={20} /></span>
+        <div><strong>{pendingPayments}</strong><span>Facture{pendingPayments > 1 ? "s" : ""} à régler</span></div>
+      </button>
+    </div>
     <div className={patientStyles.layout}>
       <div className={patientStyles.column}>
         <section className={patientStyles.appointmentCard} aria-labelledby="patient-next-appointment" data-rise>

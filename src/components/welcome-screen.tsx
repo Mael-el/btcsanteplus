@@ -53,7 +53,7 @@ function ScrollStory({ onRegister }: { onRegister: () => void }) {
     <div className={styles.storyIntro}><span className={styles.sectionLabel}>VOTRE SANTÉ, À CHAQUE ÉTAPE</span><h2 id="parcours-title">Un parcours qui avance <em>avec vous.</em></h2><p>Faites défiler pour découvrir votre espace patient.</p><span className={styles.storyScroll}><ArrowDown size={17} /> DÉFILER</span></div>
     <div className={styles.storyLayout}>
       <div className={styles.storySticky} aria-hidden="true">
-        <div className={styles.storyImageWrap}><Image src="/images/parcours-sante.jpg" alt="" fill sizes="(max-width: 800px) 100vw, 50vw" className={styles.storyImage} /><div className={styles.storyGradient} /><span className={styles.storyImageLabel}>Illustration générée par IA</span><div className={styles.storyImageTitle}>La santé,<br /><em>en mouvement.</em></div></div>
+        <div className={styles.storyImageWrap}><Image src="/images/parcours-sante.jpg" alt="" fill sizes="(max-width: 800px) 100vw, 50vw" className={styles.storyImage} /><div className={styles.storyGradient} /><div className={styles.storyImageTitle}>La santé,<br /><em>en mouvement.</em></div></div>
         <div className={styles.storyOverlay} key={chapter}><span className={styles.storyOverlayIcon}><Icon size={22} /></span><div><small>{active.label}</small><strong>{active.title}</strong></div><ArrowUpRight size={17} /></div>
         <div className={styles.storyPagination}><span>{active.number}</span><div>{storyChapters.map((item, index) => <i key={item.number} className={index === chapter ? styles.storyDotActive : ""} />)}</div><span>03</span></div>
       </div>
@@ -114,7 +114,6 @@ export function WelcomeScreen({ authOpen, authStage = "login", onAuthClose, onAu
           </div>
           <div className={styles.heroVisual}>
             <Image src="/images/accueil-soins.jpg" alt="Illustration d’une professionnelle de santé et d’une patiente échangeant autour d’une tablette" fill priority sizes="(max-width: 800px) 100vw, 50vw" className={styles.heroImage} />
-            <span className={styles.imageLabel}>Illustration générée par IA</span>
             <div className={styles.heroEmblem} aria-hidden="true"><span className={styles.emblemRing} /><span className={styles.emblemInner}><HeartPulse size={27} strokeWidth={1.7} /></span></div>
             <div className={styles.visualNote}><span className={styles.visualIcon}><HeartPulse size={20} /></span><div><strong>Votre parcours, à portée de main</strong><small>Pour vous accompagner au quotidien.</small></div><span className={styles.noteSparkle} aria-hidden="true">✳</span></div>
           </div>
