@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 // Polices auto-hébergées : aucun appel à fonts.googleapis.com, qui laissait le site
 // s'afficher en police système lorsque le CDN était bloqué.
-import "@fontsource-variable/figtree";
-import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource-variable/manrope";
+import "@fontsource-variable/sora";
 import "./globals.css";
 import { SiteShortcuts } from "@/components/public-shortcuts";
 import { PwaProvider } from "@/components/pwa";

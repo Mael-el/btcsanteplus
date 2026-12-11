@@ -94,6 +94,18 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
   const online = useSyncExternalStore(subscribeOnline, getOnlineSnapshot, getServerOnlineSnapshot);
   const [toastState, setToastState] = useState<{ message: string; type: "success" | "error" } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const toast = useCallback((message: string, type: "success" | "error" = "success") => {
     setToastState({ message, type });
@@ -223,12 +235,14 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
           <button className="mobile-close icon-button" onClick={() => setMobileMenu(false)} aria-label="Fermer le menu"><X size={19} /></button>
         </div>
         <div className="sidebar-scroll">
-          {groups.filter((group) => !group.hidden).map((group) => (
+          {groups.filter((group) => !group.hidden).map((group) => {
+            const expanded = patientSections[group.title] ?? true;
+            return (
             <div className="nav-group" key={group.title}>
-              {group.collapsible ? <button className="nav-item patient-group-toggle" type="button" aria-expanded={patientSections[group.title] ?? group.items.some((item) => item.id === activeNavigation)} onClick={() => setPatientSections((current) => ({ ...current, [group.title]: !(current[group.title] ?? group.items.some((item) => item.id === activeNavigation)) }))}>
-                {group.icon && <group.icon size={19} />}<span>{group.title}</span><ChevronDown size={16} className={(patientSections[group.title] ?? group.items.some((item) => item.id === activeNavigation)) ? "patient-group-chevron-open" : "patient-group-chevron"} />
+              {group.collapsible ? <button className="nav-item patient-group-toggle" type="button" aria-expanded={expanded} onClick={() => setPatientSections((current) => ({ ...current, [group.title]: !(current[group.title] ?? true) }))}>
+                {group.icon && <group.icon size={19} />}<span>{group.title}</span><ChevronDown size={16} className={expanded ? "patient-group-chevron-open" : "patient-group-chevron"} />
               </button> : <div className="nav-label">{group.title}</div>}
-              {(!group.collapsible || (patientSections[group.title] ?? group.items.some((item) => item.id === activeNavigation))) && group.items.map((item) => {
+              {(!group.collapsible || expanded) && group.items.map((item) => {
                 const Icon = item.icon;
                 const badge = item.id === "notifications" ? unread : item.id === "access" ? data.requests.filter((request) => request.status === "en attente").length : 0;
                 return (
@@ -245,7 +259,8 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
                 );
               })}
             </div>
-          ))}
+            );
+          })}
           <div className="sidebar-help">
             <div className="sidebar-help-icon"><MessageCircle size={20} /></div>
             <strong>Besoin d’aide ?</strong>
@@ -281,9 +296,17 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
           <div className="topbar-right">
             <form className="top-search" onSubmit={searchSubmit}>
               <Search size={18} />
-              <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={role === "patient" ? "Rechercher un rendez-vous…" : role === "admin" ? "Rechercher un utilisateur…" : "Rechercher un patient…"} aria-label="Recherche globale" />
+              <input ref={searchInputRef} value={search} onChange={(event) => setSearch(event.target.value)} placeholder={role === "patient" ? "Rechercher un rendez-vous…" : role === "admin" ? "Rechercher un utilisateur…" : "Rechercher un patient…"} aria-label="Recherche globale" />
               <span>⌘ K</span>
             </form>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm topbar-quick-action"
+              onClick={() => go(role === "patient" ? "appointments" : role === "doctor" ? "consultations" : role === "hospital" ? "patients" : "access")}
+            >
+              <Plus size={15} />
+              <span>{role === "patient" ? "Rendez-vous" : role === "doctor" ? "Consultation" : role === "hospital" ? "Dossiers" : "Demandes"}</span>
+            </button>
             <span className="topbar-divider" />
             <ThemeToggle compact />
             <span className="topbar-divider" />

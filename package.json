@@ -31,8 +31,8 @@
     "test:password-reset-security": "node scripts/test-password-reset-security.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/figtree": "^5.3.0",
-    "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource-variable/sora": "^5.3.1",
     "@neondatabase/serverless": "^1.2.2",
     "bcryptjs": "^3.0.3",
     "dotenv": "17.3.1",
