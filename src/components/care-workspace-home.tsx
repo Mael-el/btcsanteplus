@@ -103,7 +103,6 @@ export function DoctorWorkspaceHome({ data, go, setSelectedPatientId }: ScreenPr
               <button onClick={() => go("patients")}><Users size={18} /> Mes patients autorisés <ArrowRight size={15} /></button>
               <button onClick={() => go("prescriptions")}><ClipboardList size={18} /> Mes ordonnances <ArrowRight size={15} /></button>
               <button onClick={() => go("identity")}><ScanLine size={18} /> Vérifier un NPI / demander l’accès <ArrowRight size={15} /></button>
-              <button onClick={() => go("audit")}><ShieldCheck size={18} /> Journal d’audit <ArrowRight size={15} /></button>
             </div>
           </section>
           <div className={styles.notice} data-rise="right">
@@ -150,7 +149,7 @@ export function HospitalWorkspaceHome({ data, go }: ScreenProps) {
       </div>
 
       <div className={styles.summaryStrip}>
-        <button type="button" className={styles.summaryTile} onClick={() => go("patients")}>
+        <button type="button" className={styles.summaryTile} onClick={() => go("agenda")}>
           <span><CalendarDays size={20} /></span>
           <div><strong>{upcoming.length}</strong><span>Rendez-vous à venir</span></div>
         </button>
@@ -187,7 +186,7 @@ export function HospitalWorkspaceHome({ data, go }: ScreenProps) {
                 <p className={styles.eyebrow}>RENDEZ-VOUS</p>
                 <h2>À venir dans l’établissement</h2>
               </div>
-              <button className={styles.link} onClick={() => go("patients")}>Patients autorisés <ArrowRight size={15} /></button>
+              <button className={styles.link} onClick={() => go("agenda")}>Voir l’agenda <ArrowRight size={15} /></button>
             </div>
             {upcoming.length ? (
               <div className={styles.list}>

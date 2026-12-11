@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { Activity, AlertCircle, ArrowRight, Bell, BedDouble, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, ClipboardList, Droplets, FileBarChart2, FileHeart, FileText, Heart, HelpCircle, ScanLine, HeartPulse, Hospital, LayoutDashboard, LockKeyhole, LogOut, MapPin, Menu, MessageCircle, Package, Phone, Pill, Plus, Search, Settings2, ShieldCheck, ShoppingCart, Sparkles, Stethoscope, UserCheck, UserRound, Users, Wallet, WifiOff, X, type LucideIcon } from "lucide-react";
+import { Activity, AlertCircle, ArrowRight, Bell, BedDouble, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, ClipboardList, Droplets, FileBarChart2, FileHeart, FileText, Heart, HelpCircle, ScanLine, HeartPulse, Hospital, LayoutDashboard, LayoutGrid, LockKeyhole, LogOut, MapPin, MessageCircle, Package, Phone, Pill, Plus, Search, Settings2, ShieldCheck, ShoppingCart, Sparkles, Stethoscope, UserCheck, UserRound, Users, Wallet, WifiOff, X, type LucideIcon } from "lucide-react";
 import { AdminPage } from "@/components/admin-pages";
 import { AuthModal } from "@/components/auth-modal";
 import { DoctorPage } from "@/components/doctor-pages";
@@ -41,22 +41,13 @@ const navigation: Record<Role, NavGroup[]> = {
       { id: "privacy", label: "Confidentialité & droits", icon: ShieldCheck },
       { id: "settings", label: "Paramètres & sécurité", icon: Settings2 },
     ] },
-    { title: "Autres services", collapsible: true, icon: Plus, items: [
-      { id: "notifications", label: "Notifications", icon: Bell },
-      { id: "locations", label: "Trouver un centre", icon: MapPin },
-      { id: "payments", label: "Paiements", icon: Wallet },
-      { id: "donations", label: "Don de sang", icon: Droplets },
-      { id: "identity", label: "Rechercher un NPI", icon: ScanLine },
-      { id: "assistant", label: "Assistant santé", icon: Sparkles },
-      { id: "ayaba", label: "AYABA · Aide", icon: HelpCircle },
-    ] },
   ],
   doctor: [
     { title: "MON ACTIVITÉ", items: [{ id: "overview", label: "Accueil", icon: LayoutDashboard }, { id: "agenda", label: "Mon agenda", icon: CalendarDays }, { id: "patients", label: "Mes patients", icon: Users }, { id: "consultations", label: "Consultations", icon: Stethoscope }, { id: "prescriptions", label: "Ordonnances", icon: Pill }] },
-    { title: "Outils & compte", collapsible: true, icon: Settings2, items: [{ id: "identity", label: "Rechercher un NPI", icon: ScanLine }, { id: "audit", label: "Journal d’audit", icon: ShieldCheck }, { id: "subscription", label: "Mon abonnement", icon: Wallet }, { id: "ayaba", label: "AYABA · Aide", icon: HelpCircle }, { id: "settings", label: "Paramètres", icon: Settings2 }] },
+    { title: "Outils & compte", collapsible: true, icon: Settings2, items: [{ id: "identity", label: "Rechercher un NPI", icon: ScanLine }, { id: "settings", label: "Paramètres", icon: Settings2 }] },
   ],
   hospital: [
-    { title: "MON ÉTABLISSEMENT", items: [{ id: "overview", label: "Accueil", icon: LayoutDashboard }, { id: "patients", label: "Patients & dossiers", icon: Users }, { id: "doctors", label: "Équipe médicale", icon: Stethoscope }, { id: "services", label: "Services & lits", icon: BedDouble }, { id: "pharmacy", label: "Pharmacie & stocks", icon: Pill }] },
+    { title: "MON ÉTABLISSEMENT", items: [{ id: "overview", label: "Accueil", icon: LayoutDashboard }, { id: "agenda", label: "Rendez-vous", icon: CalendarDays }, { id: "patients", label: "Patients & dossiers", icon: Users }, { id: "doctors", label: "Équipe médicale", icon: Stethoscope }, { id: "services", label: "Services & lits", icon: BedDouble }, { id: "pharmacy", label: "Pharmacie & stocks", icon: Pill }] },
     { title: "Gestion", collapsible: true, icon: ClipboardList, items: [{ id: "orders", label: "Commandes", icon: ShoppingCart }, { id: "finances", label: "Ventes & finances", icon: Wallet }, { id: "blood", label: "Stock de sang", icon: Droplets }, { id: "reports", label: "Rapports", icon: FileBarChart2 }] },
     { title: "Outils & compte", collapsible: true, icon: Settings2, items: [{ id: "identity", label: "Rechercher un NPI", icon: ScanLine }, { id: "audit", label: "Journal d’audit", icon: ShieldCheck }, { id: "subscription", label: "Mon abonnement", icon: Wallet }, { id: "ayaba", label: "AYABA · Aide", icon: HelpCircle }, { id: "settings", label: "Paramètres", icon: Settings2 }] },
   ],
@@ -225,6 +216,33 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
   const screenProps: ScreenProps = { data, go, act, refresh, toast, search, selectedPatientId, setSelectedPatientId, openEmergency: () => setEmergencyOpen(true) };
   const searchSubmit = (event: FormEvent) => { event.preventDefault(); if (role === "patient") setPage("appointments"); else if (role === "admin") setPage("users"); else setPage("patients"); setMobileMenu(false); };
 
+  const mobileNavItems: Record<Role, Array<{ id: string; label: string; icon: LucideIcon }>> = {
+    patient: [
+      { id: "overview", label: "Accueil", icon: LayoutDashboard },
+      { id: "appointments", label: "RDV", icon: CalendarDays },
+      { id: "records", label: "Dossier", icon: FileHeart },
+      { id: "profile", label: "Profil", icon: UserRound },
+    ],
+    doctor: [
+      { id: "overview", label: "Accueil", icon: LayoutDashboard },
+      { id: "agenda", label: "Agenda", icon: CalendarDays },
+      { id: "patients", label: "Patients", icon: Users },
+      { id: "consultations", label: "Consulter", icon: Stethoscope },
+    ],
+    hospital: [
+      { id: "overview", label: "Accueil", icon: LayoutDashboard },
+      { id: "agenda", label: "Agenda", icon: CalendarDays },
+      { id: "patients", label: "Patients", icon: Users },
+      { id: "pharmacy", label: "Stocks", icon: Pill },
+    ],
+    admin: [
+      { id: "overview", label: "Accueil", icon: LayoutDashboard },
+      { id: "access", label: "Demandes", icon: UserCheck },
+      { id: "users", label: "Comptes", icon: Users },
+      { id: "hospitals", label: "Centres", icon: Hospital },
+    ],
+  };
+
   return (
     <div className="app-shell page-transition">
       {mobileMenu && <button className="mobile-overlay" onClick={() => setMobileMenu(false)} aria-label="Fermer le menu" />}
@@ -284,8 +302,8 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
       <div className="main-area">
         <header className="topbar">
           <div className="topbar-left">
-            <button className="mobile-menu-button icon-button" onClick={() => setMobileMenu(true)} aria-label="Ouvrir le menu">
-              <Menu size={21} />
+            <button className={`mobile-menu-button icon-button ${mobileMenu ? "active" : ""}`} onClick={() => setMobileMenu(true)} aria-label="Ouvrir le menu">
+              <LayoutGrid size={18} />
             </button>
             <div className="breadcrumb">
               <span>{role === "admin" ? "Administration" : role === "hospital" ? "Établissement" : role === "doctor" ? "Espace médecin" : "Espace patient"}</span>
@@ -302,6 +320,7 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
             <button
               type="button"
               className="btn btn-primary btn-sm topbar-quick-action"
+              aria-label={role === "patient" ? "Mes rendez-vous" : role === "doctor" ? "Nouvelle consultation" : role === "hospital" ? "Patients et dossiers" : "Demandes d’accès"}
               onClick={() => go(role === "patient" ? "appointments" : role === "doctor" ? "consultations" : role === "hospital" ? "patients" : "access")}
             >
               <Plus size={15} />
@@ -331,7 +350,6 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
                     <div className="popover-empty">Vous n’avez aucune notification.</div>
                   )}
                   <PushNotificationControls />
-                  {role === "patient" && <button className="popover-link" onClick={() => go("notifications")}>Voir toutes les notifications <ArrowRight size={15} /></button>}
                 </div>
               )}
             </div>
@@ -370,11 +388,11 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
               {professionalSubscription.isTrial
                 ? `Votre essai gratuit se termine dans ${subscriptionDaysRemaining} jour${subscriptionDaysRemaining > 1 ? "s" : ""}.`
                 : `Votre abonnement se termine dans ${subscriptionDaysRemaining} jour${subscriptionDaysRemaining > 1 ? "s" : ""}.`}
-              <button className="text-link" onClick={() => go("subscription")}>Renouveler</button>
+              <button className="text-link" onClick={() => (role === "doctor" ? router.push("/espace/abonnement") : go("subscription"))}>Renouveler</button>
             </div>
           )}
-          <PageTransition>
-            {validPage === "subscription" && (role === "doctor" || role === "hospital") ? <SubscriptionPaymentPageClient initialPlan={role === "hospital" ? "professionnel" : "essentiel"} embedded /> : role === "patient" ? (validPage === "ayaba" ? <AyabaPage /> : <PatientPage page={validPage} {...screenProps} />) : role === "doctor" ? (validPage === "ayaba" ? <AyabaPage /> : <DoctorPage page={validPage} {...screenProps} />) : role === "hospital" ? (validPage === "ayaba" ? <AyabaPage /> : <HospitalPage page={validPage} {...screenProps} />) : (validPage === "ayaba" ? <AyabaPage /> : <AdminPage page={validPage} {...screenProps} />)}
+          <PageTransition key={validPage}>
+            {validPage === "subscription" && role === "hospital" ? <SubscriptionPaymentPageClient initialPlan="professionnel" embedded /> : role === "patient" ? <PatientPage page={validPage} {...screenProps} /> : role === "doctor" ? <DoctorPage page={validPage} {...screenProps} /> : role === "hospital" ? (validPage === "ayaba" ? <AyabaPage /> : <HospitalPage page={validPage} {...screenProps} />) : (validPage === "ayaba" ? <AyabaPage /> : <AdminPage page={validPage} {...screenProps} />)}
           </PageTransition>
           <footer className="app-footer">
             <span>© {new Date().getFullYear()} BTCsanté+ Bénin. Tous droits réservés.</span>
@@ -386,6 +404,33 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
       <button className="ayaba-launcher" onClick={() => setAyabaOpen(true)} aria-label="Ouvrir AYABA, assistante BTCsanté+">
         <Sparkles size={17} />AYABA
       </button>
+      <nav className="mobile-bottom-nav" aria-label="Navigation rapide mobile">
+        {mobileNavItems[role].map((item) => {
+          const Icon = item.icon;
+          const active = activeNavigation === item.id;
+          return (
+            <button
+              type="button"
+              key={item.id}
+              className={`mobile-bottom-item ${active ? "active" : ""}`}
+              onClick={() => go(item.id)}
+              aria-current={active ? "page" : undefined}
+            >
+              <span className="mobile-bottom-icon"><Icon size={19} strokeWidth={active ? 2.3 : 1.9} /></span>
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          className={`mobile-bottom-item ${mobileMenu ? "active" : ""}`}
+          onClick={() => setMobileMenu(true)}
+          aria-label="Plus de rubriques"
+        >
+          <span className="mobile-bottom-icon"><LayoutGrid size={19} /></span>
+          <span>Menu</span>
+        </button>
+      </nav>
       <AyabaPanel open={ayabaOpen} onClose={() => setAyabaOpen(false)} />
       <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} onAuthenticated={async () => { await refresh(); go("overview"); }} toast={toast} />
       <Modal open={emergencyOpen} onClose={() => setEmergencyOpen(false)} title="Besoin d’aide urgente ?" subtitle="Au Bénin, ces services sont joignables directement par téléphone." size="small">

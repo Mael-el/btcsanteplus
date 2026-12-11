@@ -281,9 +281,40 @@ function AdminPatients({ data, search }: ScreenProps) {
 }
 
 function AdminPayments({ data }: ScreenProps) {
+  const [tab, setTab] = useState<"toutes" | "attente" | "payees">("toutes");
+  const [query, setQuery] = useState("");
   const paid = data.payments.filter((item) => item.status === "payé");
   const pending = data.payments.filter((item) => item.status !== "payé");
-  return <div><PageHeading eyebrow="SUPERVISION FINANCIÈRE" title="Paiements du réseau" subtitle="Suivez les transactions de tous les établissements connectés." /><div className="metrics-grid three"><MetricCard icon={Wallet} label="Volume réglé" value={money(paid.reduce((sum, item) => sum + item.amount, 0))} sub="Transactions validées" tone="mint" /><MetricCard icon={Activity} label="Transactions" value={data.payments.length} sub="Tous établissements" tone="blue" /><MetricCard icon={FileText} label="En attente" value={pending.length} sub={money(pending.reduce((sum, item) => sum + item.amount, 0))} tone="orange" /></div><section className="card card-pad"><SectionHeading title="Toutes les transactions" subtitle="Vue nationale des paiements" /><div className="table-wrap"><table className="data-table"><thead><tr><th scope="col">PATIENT</th><th scope="col">ÉTABLISSEMENT</th><th scope="col">DESCRIPTION</th><th scope="col">MONTANT</th><th scope="col">DATE</th><th scope="col">STATUT</th></tr></thead><tbody>{[...data.payments].reverse().map((payment) => <tr key={payment.id}><td><strong>{data.users.find((user) => user.id === payment.patientId)?.fullName || "Patient"}</strong></td><td>{data.hospitals.find((hospital) => hospital.id === payment.hospitalId)?.shortName}</td><td>{payment.title}</td><td><strong>{money(payment.amount)}</strong></td><td>{shortDate(payment.createdAt)}</td><td><StatusBadge status={payment.status} /></td></tr>)}</tbody></table></div></section></div>;
+  const filtered = [...data.payments]
+    .filter((item) => tab === "toutes" || (tab === "attente" ? item.status !== "payé" : item.status === "payé"))
+    .filter((item) => {
+      if (!query.trim()) return true;
+      const patient = data.users.find((u) => u.id === item.patientId);
+      const hospital = data.hospitals.find((h) => h.id === item.hospitalId);
+      return `${patient?.fullName || ""} ${hospital?.shortName || ""} ${item.title} ${item.reference || ""} ${item.provider || ""}`.toLowerCase().includes(query.toLowerCase());
+    })
+    .reverse();
+
+  return <div>
+    <PageHeading eyebrow="SUPERVISION FINANCIÈRE" title="Paiements du réseau" subtitle="Suivez les transactions de tous les établissements connectés." action={<a className="btn btn-primary" href="/api/export/csv?kind=paiements"><Download size={17} />Exporter en CSV</a>} />
+    <div className="metrics-grid three">
+      <MetricCard icon={Wallet} label="Volume réglé" value={money(paid.reduce((sum, item) => sum + item.amount, 0))} sub="Transactions validées" tone="mint" />
+      <MetricCard icon={Activity} label="Transactions" value={data.payments.length} sub="Tous établissements" tone="blue" />
+      <MetricCard icon={FileText} label="En attente" value={pending.length} sub={money(pending.reduce((sum, item) => sum + item.amount, 0))} tone="orange" />
+    </div>
+    <section className="card card-pad">
+      <div className="section-heading">
+        <div><h2>Toutes les transactions</h2><p>Vue nationale des paiements ({filtered.length} affichée{filtered.length > 1 ? "s" : ""})</p></div>
+        <SearchField value={query} onChange={setQuery} placeholder="Patient, hôpital, libellé..." />
+      </div>
+      <div className="tabs">
+        {([["toutes", `Toutes (${data.payments.length})`], ["attente", `En attente (${pending.length})`], ["payees", `Payées (${paid.length})`]] as const).map(([key, label]) => (
+          <button key={key} className={tab === key ? "active" : ""} onClick={() => setTab(key)}>{label}</button>
+        ))}
+      </div>
+      <div className="table-wrap"><table className="data-table"><thead><tr><th scope="col">PATIENT</th><th scope="col">ÉTABLISSEMENT</th><th scope="col">DESCRIPTION</th><th scope="col">MONTANT</th><th scope="col">MODE / RÉF.</th><th scope="col">DATE</th><th scope="col">STATUT</th></tr></thead><tbody>{filtered.map((payment) => <tr key={payment.id}><td><strong>{data.users.find((user) => user.id === payment.patientId)?.fullName || "Patient"}</strong></td><td>{data.hospitals.find((hospital) => hospital.id === payment.hospitalId)?.shortName || "—"}</td><td>{payment.title}</td><td><strong>{money(payment.amount)}</strong></td><td>{payment.provider ? `${payment.provider}${payment.reference ? ` · ${payment.reference}` : ""}` : "—"}</td><td>{shortDate(payment.createdAt)}</td><td><StatusBadge status={payment.status} /></td></tr>)}</tbody></table>{!filtered.length && <EmptyState icon={Wallet} title="Aucune transaction trouvée" />}</div>
+    </section>
+  </div>;
 }
 
 function AdminSubscriptionPayments({ data, act }: ScreenProps) {
@@ -443,7 +474,34 @@ function AdminStatistics({ data }: ScreenProps) {
   </div>;
 }
 
-function AdminAudit({ data }: ScreenProps) { return <div><PageHeading eyebrow="SÉCURITÉ NATIONALE" title="Journal d’audit" subtitle="Toutes les actions importantes réalisées sur la plateforme." action={<a className="btn btn-primary" href="/api/export/csv?kind=audit"><Download size={17} />Exporter en CSV</a>} /><div className="audit-intro"><ShieldCheck size={24} /><div><strong>Traçabilité nationale</strong><p>Connexions, accès aux dossiers, validations et modifications sont enregistrés. Le journal est conservé même lorsqu’un compte est supprimé.</p></div></div><section className="card card-pad"><SectionHeading title="Activités du réseau" subtitle="Événements récents" />{data.audit.length ? <AuditTimeline logs={data.audit} users={data.users} /> : <EmptyState icon={ShieldCheck} title="Aucune activité" description="Les actions tracées apparaîtront ici dès la première connexion." />}</section></div>; }
+function AdminAudit({ data }: ScreenProps) {
+  const [query, setQuery] = useState("");
+  const [actionFilter, setActionFilter] = useState("all");
+  const actionOptions = [...new Set(data.audit.map((item) => item.action))].sort((a, b) => a.localeCompare(b, "fr"));
+  const filtered = data.audit.filter((log) => {
+    if (actionFilter !== "all" && log.action !== actionFilter) return false;
+    if (!query.trim()) return true;
+    const actor = data.users.find((u) => u.id === log.userId);
+    return `${log.action} ${log.resource} ${log.details || ""} ${actor?.fullName || ""}`.toLowerCase().includes(query.toLowerCase());
+  });
+  return <div>
+    <PageHeading eyebrow="SÉCURITÉ NATIONALE" title="Journal d’audit" subtitle="Toutes les actions importantes réalisées sur la plateforme." action={<a className="btn btn-primary" href="/api/export/csv?kind=audit"><Download size={17} />Exporter en CSV</a>} />
+    <div className="audit-intro"><ShieldCheck size={24} /><div><strong>Traçabilité nationale</strong><p>Connexions, accès aux dossiers, validations et modifications sont enregistrés. Le journal est conservé même lorsqu’un compte est supprimé.</p></div></div>
+    <section className="card card-pad">
+      <div className="section-heading">
+        <div><h2>Activités du réseau</h2><p>{filtered.length} événement{filtered.length > 1 ? "s" : ""} affiché{filtered.length > 1 ? "s" : ""}</p></div>
+        <div className="table-filters">
+          <SearchField value={query} onChange={setQuery} placeholder="Rechercher un événement..." />
+          <select value={actionFilter} onChange={(e) => setActionFilter(e.target.value)} aria-label="Filtrer par action">
+            <option value="all">Toutes les actions</option>
+            {actionOptions.map((actName) => <option key={actName} value={actName}>{actName}</option>)}
+          </select>
+        </div>
+      </div>
+      {filtered.length ? <AuditTimeline logs={filtered} users={data.users} /> : <EmptyState icon={ShieldCheck} title="Aucune activité" description="Aucune action ne correspond à vos filtres." />}
+    </section>
+  </div>;
+}
 
 function AdminSettings({ data, act }: ScreenProps) {
   const get = (key: string) => data.settings.find((item) => item.key === key)?.value || "";

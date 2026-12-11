@@ -1,14 +1,15 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Activity, AlertCircle, ArrowRight, BedDouble, Building2, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, Download, Droplets, FileBarChart2, FileText, HeartPulse, Hospital, Info, Package, PackageCheck, Pill, Plus, Search, ShieldCheck, ShoppingCart, Stethoscope, TrendingUp, Truck, UserRound, Users, Wallet } from "lucide-react";
+import { Activity, AlertCircle, ArrowRight, BedDouble, Building2, CalendarCheck2, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, Download, Droplets, FileBarChart2, FileText, HeartPulse, Hospital, Info, Package, PackageCheck, Pill, Plus, Printer, Search, ShieldCheck, ShoppingCart, Stethoscope, TrendingUp, Truck, UserRound, Users, Wallet } from "lucide-react";
 import { AuditTimeline, Avatar, EmptyState, MetricCard, MiniBars, Modal, PageHeading, PatientDetailModal, SearchField, SectionHeading, StatusBadge, hour, longDate, money, shortDate, type ScreenProps } from "@/components/shared";
 import { IdentitySearch } from "@/components/identity-search";
 import { HospitalWorkspaceHome } from "@/components/care-workspace-home";
-import type { HospitalService, StockItem } from "@/lib/types";
+import type { HospitalService, PurchaseOrder, StockItem } from "@/lib/types";
 
 export function HospitalPage({ page, ...props }: ScreenProps & { page: string }) {
   if (page === "identity") return <IdentitySearch role={props.data.user.role} act={props.act} toast={props.toast} />;
+  if (page === "agenda") return <HospitalAgenda {...props} />;
   if (page === "doctors") return <HospitalDoctors {...props} />;
   if (page === "patients") return <HospitalPatients {...props} />;
   if (page === "services") return <HospitalServices {...props} />;
@@ -22,12 +23,91 @@ export function HospitalPage({ page, ...props }: ScreenProps & { page: string })
   return <HospitalWorkspaceHome {...props} />;
 }
 
+function HospitalAgenda({ data, act, go }: ScreenProps) {
+  const [tab, setTab] = useState<"avenir" | "aujourdhui" | "termine" | "annule" | "tous">("avenir");
+  const [query, setQuery] = useState("");
+  const [detailId, setDetailId] = useState<number | null>(null);
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const serverNow = new Date(data.serverTime);
+  const todayStr = serverNow.toDateString();
+  const todayCount = data.appointments.filter((item) => item.status === "confirmé" && new Date(item.scheduledAt).toDateString() === todayStr).length;
+  const upcomingCount = data.appointments.filter((item) => item.status === "confirmé" && new Date(item.scheduledAt).getTime() >= serverNow.getTime()).length;
+  const appointments = [...data.appointments]
+    .filter((item) => {
+      if (tab === "aujourdhui") return new Date(item.scheduledAt).toDateString() === todayStr;
+      if (tab === "avenir") return item.status === "confirmé" && new Date(item.scheduledAt).getTime() >= serverNow.getTime();
+      if (tab === "termine") return item.status === "terminé";
+      if (tab === "annule") return item.status === "annulé";
+      return true;
+    })
+    .filter((item) => {
+      if (!query.trim()) return true;
+      const patient = data.users.find((u) => u.id === item.patientId);
+      const doctor = data.doctors.find((d) => d.id === item.doctorId);
+      return `${patient?.fullName || ""} ${patient?.npi || ""} ${doctor?.name || ""} ${item.reason || ""}`.toLowerCase().includes(query.toLowerCase());
+    })
+    .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
+
+  const updateStatus = async (id: number, status: "terminé" | "annulé") => {
+    if (status === "annulé" && !window.confirm("Annuler ce rendez-vous ? Le patient sera notifié.")) return;
+    setBusyId(id);
+    try { await act("updateAppointment", { id, status }); } catch {} finally { setBusyId(null); }
+  };
+
+  return <div>
+    <PageHeading eyebrow="PLANNING ÉTABLISSEMENT" title="Rendez-vous de l’établissement" subtitle="Supervisez les consultations planifiées dans l’ensemble de vos services." />
+    <div className="metrics-grid three">
+      <MetricCard icon={CalendarDays} label="Aujourd’hui" value={todayCount} sub="Confirmés ce jour" tone="blue" />
+      <MetricCard icon={CalendarCheck2} label="À venir" value={upcomingCount} sub="Consultations planifiées" tone="mint" />
+      <MetricCard icon={CheckCircle2} label="Terminés" value={data.appointments.filter((item) => item.status === "terminé").length} sub="Consultations clôturées" tone="purple" />
+    </div>
+    <section className="card card-pad">
+      <div className="section-heading">
+        <div><h2>Agenda global</h2><p>{appointments.length} rendez-vous affiché{appointments.length > 1 ? "s" : ""}</p></div>
+        <SearchField value={query} onChange={setQuery} placeholder="Patient, médecin ou motif..." />
+      </div>
+      <div className="tabs">
+        {([["avenir", "À venir"], ["aujourdhui", "Aujourd'hui"], ["termine", "Terminés"], ["annule", "Annulés"], ["tous", "Tous"]] as const).map(([key, label]) => (
+          <button key={key} className={tab === key ? "active" : ""} onClick={() => setTab(key)}>{label}</button>
+        ))}
+      </div>
+      {appointments.length ? appointments.map((appointment) => {
+        const patient = data.users.find((u) => u.id === appointment.patientId);
+        const doctor = data.doctors.find((d) => d.id === appointment.doctorId);
+        return <div className="agenda-row" key={appointment.id}>
+          <div className="agenda-hour"><strong>{hour(appointment.scheduledAt)}</strong><span>{shortDate(appointment.scheduledAt)}</span></div>
+          <Avatar name={patient?.fullName || "Patient"} size={43} />
+          <div className="agenda-person">
+            <strong>{patient?.fullName || "Consentement patient requis"}</strong>
+            <span>{doctor?.name || "Médecin"} · {appointment.reason || "Consultation"}{patient?.npi ? ` · ${patient.npi}` : ""}</span>
+          </div>
+          <StatusBadge status={appointment.status} />
+          <div className="agenda-actions">
+            {patient ? (
+              <button className="btn btn-outline btn-sm" onClick={() => setDetailId(appointment.patientId)}>Dossier</button>
+            ) : (
+              <button className="btn btn-outline btn-sm" onClick={() => go("identity")}>Vérifier NPI</button>
+            )}
+            {appointment.status === "confirmé" && (
+              <>
+                <button className="btn btn-soft btn-sm" disabled={busyId === appointment.id} onClick={() => updateStatus(appointment.id, "terminé")}>Clôturer</button>
+                <button className="btn btn-outline btn-sm" disabled={busyId === appointment.id} onClick={() => updateStatus(appointment.id, "annulé")}>Annuler</button>
+              </>
+            )}
+          </div>
+        </div>;
+      }) : <EmptyState icon={CalendarDays} title="Aucun rendez-vous" description="Les rendez-vous pris dans votre établissement apparaîtront ici." />}
+    </section>
+    <PatientDetailModal patientId={detailId} onClose={() => setDetailId(null)} role="hospital" />
+  </div>;
+}
+
 function HospitalDoctors({ data, act }: ScreenProps) {
   const [invite, setInvite] = useState(false);
-  const [form, setForm] = useState({ applicantName: "", email: "", phone: "", specialty: "" });
+  const [form, setForm] = useState({ applicantName: "", email: "", phone: "", specialty: "", licenseNumber: "" });
   const [saving, setSaving] = useState(false);
-  const submit = async (event: FormEvent) => { event.preventDefault(); setSaving(true); try { await act("requestDoctor", form); setInvite(false); setForm({ applicantName: "", email: "", phone: "", specialty: "" }); } catch {} finally { setSaving(false); } };
-  return <div><PageHeading eyebrow="ÉQUIPE MÉDICALE" title="Gestion des médecins" subtitle="Retrouvez les professionnels de santé et leur activité dans votre établissement." action={<button className="btn btn-primary" onClick={() => setInvite(true)}><Plus size={18} />Ajouter un médecin</button>} /><div className="metrics-grid three"><MetricCard icon={Stethoscope} label="Médecins actifs" value={data.doctors.filter((item) => item.status === "actif").length} sub="Dans votre établissement" tone="mint" /><MetricCard icon={CalendarDays} label="Rendez-vous gérés" value={data.appointments.length} sub="Toutes spécialités" tone="blue" /><MetricCard icon={Activity} label="Spécialités" value={new Set(data.doctors.map((item) => item.specialty)).size} sub="À disposition des patients" tone="purple" /></div><section className="card card-pad"><SectionHeading title="Équipe médicale" subtitle="Professionnels rattachés à l’établissement" /><div className="table-wrap"><table className="data-table"><thead><tr><th scope="col">MÉDECIN</th><th scope="col">SPÉCIALITÉ</th><th scope="col">NUMÉRO D’ORDRE</th><th scope="col">CONSULTATIONS</th><th scope="col">STATUT</th></tr></thead><tbody>{data.doctors.map((doctor) => <tr key={doctor.id}><td><div className="table-primary"><Avatar name={doctor.name} size={38} /><div><strong>{doctor.name}</strong><small>{doctor.email}</small></div></div></td><td>{doctor.specialty}</td><td><span className="mono-text">{doctor.licenseNumber}</span></td><td><strong>{data.appointments.filter((item) => item.doctorId === doctor.id).length}</strong> rendez-vous</td><td><StatusBadge status={doctor.status} /></td></tr>)}</tbody></table></div></section><div className="record-security-note"><ShieldCheck size={19} />Les nouveaux médecins doivent être validés par l’administration BTCsanté+ avant leur accès.</div><Modal open={invite} onClose={() => setInvite(false)} title="Demander l’ajout d’un médecin" subtitle="La demande sera examinée par l’administration."><form className="form-stack" onSubmit={submit}><label className="field"><span>Nom du médecin</span><input value={form.applicantName} onChange={(event) => setForm({ ...form, applicantName: event.target.value })} placeholder="Dr. Nom Prénom" required /></label><div className="form-grid"><label className="field"><span>Email professionnel</span><input type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required /></label><label className="field"><span>Téléphone</span><input value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} /></label></div><label className="field"><span>Spécialité</span><input value={form.specialty} onChange={(event) => setForm({ ...form, specialty: event.target.value })} placeholder="Cardiologie, pédiatrie..." required /></label><div className="modal-actions"><button type="button" className="btn btn-outline" onClick={() => setInvite(false)}>Annuler</button><button className="btn btn-primary" disabled={saving}>{saving ? "Envoi..." : "Soumettre la demande"}</button></div></form></Modal></div>;
+  const submit = async (event: FormEvent) => { event.preventDefault(); setSaving(true); try { await act("requestDoctor", form); setInvite(false); setForm({ applicantName: "", email: "", phone: "", specialty: "", licenseNumber: "" }); } catch {} finally { setSaving(false); } };
+  return <div><PageHeading eyebrow="ÉQUIPE MÉDICALE" title="Gestion des médecins" subtitle="Retrouvez les professionnels de santé et leur activité dans votre établissement." action={<button className="btn btn-primary" onClick={() => setInvite(true)}><Plus size={18} />Ajouter un médecin</button>} /><div className="metrics-grid three"><MetricCard icon={Stethoscope} label="Médecins actifs" value={data.doctors.filter((item) => item.status === "actif").length} sub="Dans votre établissement" tone="mint" /><MetricCard icon={CalendarDays} label="Rendez-vous gérés" value={data.appointments.length} sub="Toutes spécialités" tone="blue" /><MetricCard icon={Activity} label="Spécialités" value={new Set(data.doctors.map((item) => item.specialty)).size} sub="À disposition des patients" tone="purple" /></div><section className="card card-pad"><SectionHeading title="Équipe médicale" subtitle="Professionnels rattachés à l’établissement" /><div className="table-wrap"><table className="data-table"><thead><tr><th scope="col">MÉDECIN</th><th scope="col">SPÉCIALITÉ</th><th scope="col">NUMÉRO D’ORDRE</th><th scope="col">CONSULTATIONS</th><th scope="col">STATUT</th></tr></thead><tbody>{data.doctors.map((doctor) => <tr key={doctor.id}><td><div className="table-primary"><Avatar name={doctor.name} size={38} /><div><strong>{doctor.name}</strong><small>{doctor.email}</small></div></div></td><td>{doctor.specialty}</td><td><span className="mono-text">{doctor.licenseNumber}</span></td><td><strong>{data.appointments.filter((item) => item.doctorId === doctor.id).length}</strong> rendez-vous</td><td><StatusBadge status={doctor.status} /></td></tr>)}</tbody></table></div></section><div className="record-security-note"><ShieldCheck size={19} />Les nouveaux médecins doivent être validés par l’administration BTCsanté+ avant leur accès.</div><Modal open={invite} onClose={() => setInvite(false)} title="Demander l’ajout d’un médecin" subtitle="La demande sera examinée par l’administration."><form className="form-stack" onSubmit={submit}><label className="field"><span>Nom du médecin</span><input value={form.applicantName} onChange={(event) => setForm({ ...form, applicantName: event.target.value })} placeholder="Dr. Nom Prénom" required /></label><div className="form-grid"><label className="field"><span>Email professionnel</span><input type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required /></label><label className="field"><span>Téléphone</span><input value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} /></label></div><div className="form-grid"><label className="field"><span>Spécialité</span><input value={form.specialty} onChange={(event) => setForm({ ...form, specialty: event.target.value })} placeholder="Cardiologie, pédiatrie..." required /></label><label className="field"><span>Numéro d’ordre</span><input value={form.licenseNumber} onChange={(event) => setForm({ ...form, licenseNumber: event.target.value })} placeholder="Ex. ONMB-2026-..." /></label></div><div className="modal-actions"><button type="button" className="btn btn-outline" onClick={() => setInvite(false)}>Annuler</button><button className="btn btn-primary" disabled={saving}>{saving ? "Envoi..." : "Soumettre la demande"}</button></div></form></Modal></div>;
 }
 
 function HospitalPatients({ data, search }: ScreenProps) {
@@ -80,25 +160,109 @@ function HospitalPharmacy({ data, act }: ScreenProps) {
 
 function HospitalOrders({ data, act }: ScreenProps) {
   const [adding, setAdding] = useState(false);
+  const [tab, setTab] = useState<"toutes" | "encours" | "recues" | "annulees">("toutes");
+  const [query, setQuery] = useState("");
   const [form, setForm] = useState({ supplier: "", itemName: "", quantity: "", totalCost: "" });
   const [saving, setSaving] = useState(false);
+  const [receiving, setReceiving] = useState<PurchaseOrder | null>(null);
+  const [restockItemId, setRestockItemId] = useState("");
+
+  const inProgress = data.orders.filter((item) => item.status === "commandé" || item.status === "en livraison");
+  const received = data.orders.filter((item) => item.status === "reçu");
+  const cancelled = data.orders.filter((item) => item.status === "annulé");
+  const filtered = [...data.orders]
+    .reverse()
+    .filter((item) => {
+      if (tab === "encours") return item.status === "commandé" || item.status === "en livraison";
+      if (tab === "recues") return item.status === "reçu";
+      if (tab === "annulees") return item.status === "annulé";
+      return true;
+    })
+    .filter((item) => `${item.itemName} ${item.supplier}`.toLowerCase().includes(query.toLowerCase()));
+
   const submit = async (event: FormEvent) => { event.preventDefault(); setSaving(true); try { await act("createOrder", { ...form, quantity: Number(form.quantity), totalCost: Number(form.totalCost) }); setAdding(false); setForm({ supplier: "", itemName: "", quantity: "", totalCost: "" }); } catch {} finally { setSaving(false); } };
-  return <div><PageHeading eyebrow="APPROVISIONNEMENT" title="Commandes & fournisseurs" subtitle="Suivez vos achats et vos livraisons en un seul endroit." action={<button className="btn btn-primary" onClick={() => setAdding(true)}><Plus size={17} />Nouvelle commande</button>} /><div className="metrics-grid three"><MetricCard icon={ShoppingCart} label="Commandes" value={data.orders.length} sub="Dans votre historique" tone="blue" /><MetricCard icon={Truck} label="En cours" value={data.orders.filter((item) => item.status !== "reçu").length} sub="En commande ou livraison" tone="orange" /><MetricCard icon={PackageCheck} label="Réceptionnées" value={data.orders.filter((item) => item.status === "reçu").length} sub="Livraisons finalisées" tone="mint" /></div><section className="card card-pad"><SectionHeading title="Suivi des commandes" subtitle="Tous vos fournisseurs et approvisionnements" /><div className="table-wrap"><table className="data-table"><thead><tr><th scope="col">ARTICLE</th><th scope="col">FOURNISSEUR</th><th scope="col">QUANTITÉ</th><th scope="col">MONTANT</th><th scope="col">DATE</th><th scope="col">STATUT</th></tr></thead><tbody>{[...data.orders].reverse().map((order) => <tr key={order.id}><td><strong>{order.itemName}</strong></td><td>{order.supplier}</td><td>{order.quantity}</td><td>{money(order.totalCost)}</td><td>{shortDate(order.createdAt)}</td><td><select className="status-select" value={order.status} onChange={(event) => act("updateOrder", { id: order.id, status: event.target.value }).catch(() => {})}><option>commandé</option><option>en livraison</option><option>reçu</option></select></td></tr>)}</tbody></table></div></section><Modal open={adding} onClose={() => setAdding(false)} title="Nouvelle commande" subtitle="Enregistrez une commande auprès d’un fournisseur."><form className="form-stack" onSubmit={submit}><label className="field"><span>Fournisseur</span><input value={form.supplier} onChange={(event) => setForm({ ...form, supplier: event.target.value })} placeholder="Nom du fournisseur" required /></label><label className="field"><span>Article commandé</span><input value={form.itemName} onChange={(event) => setForm({ ...form, itemName: event.target.value })} placeholder="Nom du produit" required /></label><div className="form-grid"><label className="field"><span>Quantité</span><input type="number" min="1" value={form.quantity} onChange={(event) => setForm({ ...form, quantity: event.target.value })} required /></label><label className="field"><span>Coût total (FCFA)</span><input type="number" min="0" value={form.totalCost} onChange={(event) => setForm({ ...form, totalCost: event.target.value })} required /></label></div><div className="modal-actions"><button type="button" className="btn btn-outline" onClick={() => setAdding(false)}>Annuler</button><button className="btn btn-primary" disabled={saving}>Créer la commande</button></div></form></Modal></div>;
+  const openReceive = (order: PurchaseOrder) => {
+    const match = data.stocks.find((s) => s.name.toLowerCase().includes(order.itemName.toLowerCase()) || order.itemName.toLowerCase().includes(s.name.toLowerCase()));
+    setReceiving(order);
+    setRestockItemId(match ? String(match.id) : "");
+  };
+  const submitReceive = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!receiving) return;
+    setSaving(true);
+    try {
+      await act("updateOrder", {
+        id: receiving.id,
+        status: "reçu",
+        restockItemId: restockItemId ? Number(restockItemId) : undefined,
+      });
+      setReceiving(null);
+      setRestockItemId("");
+    } catch {} finally { setSaving(false); }
+  };
+
+  return <div>
+    <PageHeading eyebrow="APPROVISIONNEMENT" title="Commandes & fournisseurs" subtitle="Suivez vos achats, livraisons et réapprovisionnements automatiques." action={<button className="btn btn-primary" onClick={() => setAdding(true)}><Plus size={17} />Nouvelle commande</button>} />
+    <div className="metrics-grid three">
+      <MetricCard icon={ShoppingCart} label="Commandes" value={data.orders.length} sub="Dans votre historique" tone="blue" />
+      <MetricCard icon={Truck} label="En cours" value={inProgress.length} sub="En commande ou livraison" tone="orange" />
+      <MetricCard icon={PackageCheck} label="Réceptionnées" value={received.length} sub="Livraisons finalisées" tone="mint" />
+    </div>
+    <section className="card card-pad">
+      <div className="section-heading">
+        <div><h2>Suivi des commandes</h2><p>Tous vos fournisseurs et approvisionnements</p></div>
+        <SearchField value={query} onChange={setQuery} placeholder="Article ou fournisseur..." />
+      </div>
+      <div className="tabs">
+        {([["toutes", `Toutes (${data.orders.length})`], ["encours", `En cours (${inProgress.length})`], ["recues", `Reçues (${received.length})`], ["annulees", `Annulées (${cancelled.length})`]] as const).map(([key, label]) => (
+          <button key={key} className={tab === key ? "active" : ""} onClick={() => setTab(key)}>{label}</button>
+        ))}
+      </div>
+      <div className="table-wrap"><table className="data-table"><thead><tr><th scope="col">ARTICLE</th><th scope="col">FOURNISSEUR</th><th scope="col">QUANTITÉ</th><th scope="col">MONTANT</th><th scope="col">DATE</th><th scope="col">STATUT</th><th scope="col">ACTION</th></tr></thead><tbody>{filtered.map((order) => <tr key={order.id}><td><strong>{order.itemName}</strong></td><td>{order.supplier}</td><td>{order.quantity}</td><td>{money(order.totalCost)}</td><td>{shortDate(order.createdAt)}</td><td><select className="status-select" value={order.status} onChange={(event) => { const next = event.target.value; if (next === "reçu" && order.status !== "reçu") openReceive(order); else act("updateOrder", { id: order.id, status: next }).catch(() => {}); }}><option>commandé</option><option>en livraison</option><option>reçu</option><option>annulé</option></select></td><td>{order.status !== "reçu" && order.status !== "annulé" ? <button type="button" className="btn btn-soft btn-sm" onClick={() => openReceive(order)}>Réceptionner</button> : <StatusBadge status={order.status} />}</td></tr>)}</tbody></table>{!filtered.length && <EmptyState icon={ShoppingCart} title="Aucune commande trouvée" />}</div>
+    </section>
+    <Modal open={adding} onClose={() => setAdding(false)} title="Nouvelle commande" subtitle="Enregistrez une commande auprès d’un fournisseur."><form className="form-stack" onSubmit={submit}><label className="field"><span>Fournisseur</span><input value={form.supplier} onChange={(event) => setForm({ ...form, supplier: event.target.value })} placeholder="Nom du fournisseur" required /></label><label className="field"><span>Article commandé</span><input value={form.itemName} onChange={(event) => setForm({ ...form, itemName: event.target.value })} placeholder="Nom du produit" required /></label><div className="form-grid"><label className="field"><span>Quantité</span><input type="number" min="1" value={form.quantity} onChange={(event) => setForm({ ...form, quantity: event.target.value })} required /></label><label className="field"><span>Coût total (FCFA)</span><input type="number" min="0" value={form.totalCost} onChange={(event) => setForm({ ...form, totalCost: event.target.value })} required /></label></div><div className="modal-actions"><button type="button" className="btn btn-outline" onClick={() => setAdding(false)}>Annuler</button><button className="btn btn-primary" disabled={saving}>Créer la commande</button></div></form></Modal>
+    <Modal open={Boolean(receiving)} onClose={() => setReceiving(null)} title="Réceptionner la commande" subtitle={receiving ? `${receiving.quantity} × ${receiving.itemName} (${receiving.supplier})` : ""} size="small">
+      <form className="form-stack" onSubmit={submitReceive}>
+        <label className="field">
+          <span>Réapprovisionner un article en pharmacie (optionnel)</span>
+          <select value={restockItemId} onChange={(event) => setRestockItemId(event.target.value)}>
+            <option value="">Ne pas créditer automatiquement le stock</option>
+            {data.stocks.map((s) => (
+              <option key={s.id} value={s.id}>{s.name} (actuel : {s.quantity} {s.unit})</option>
+            ))}
+          </select>
+        </label>
+        <p className="form-help">Si vous sélectionnez un article, +{receiving?.quantity || 0} unités seront ajoutées automatiquement à son stock.</p>
+        <div className="modal-actions">
+          <button type="button" className="btn btn-outline" onClick={() => setReceiving(null)}>Annuler</button>
+          <button className="btn btn-primary" disabled={saving}>{saving ? "Validation..." : "Confirmer la réception"}</button>
+        </div>
+      </form>
+    </Modal>
+  </div>;
 }
 
 function HospitalFinances({ data, act }: ScreenProps) {
   const paid = data.payments.filter((item) => item.status === "payé");
   const pending = data.payments.filter((item) => item.status === "en attente");
   const [tab, setTab] = useState<"toutes" | "attente" | "payees">("toutes");
+  const [query, setQuery] = useState("");
   const [invoice, setInvoice] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ patientId: "", title: "", amount: "" });
   const [paymentId, setPaymentId] = useState<number | null>(null);
   const [paymentForm, setPaymentForm] = useState({ provider: "Espèces", reference: "" });
-  const list = [...data.payments].filter((item) => tab === "toutes" || (tab === "attente" ? item.status === "en attente" : item.status === "payé")).reverse();
+  const list = [...data.payments]
+    .filter((item) => tab === "toutes" || (tab === "attente" ? item.status === "en attente" : item.status === "payé"))
+    .filter((item) => {
+      if (!query.trim()) return true;
+      const patient = data.users.find((u) => u.id === item.patientId);
+      return `${patient?.fullName || ""} ${item.title} ${item.reference || ""} ${item.provider || ""}`.toLowerCase().includes(query.toLowerCase());
+    })
+    .reverse();
   const submit = async (event: FormEvent) => { event.preventDefault(); setSaving(true); try { await act("createInvoice", { ...form, patientId: Number(form.patientId), amount: Number(form.amount) }); setInvoice(false); setForm({ patientId: "", title: "", amount: "" }); } catch {} finally { setSaving(false); } };
   const record = async (event: FormEvent) => { event.preventDefault(); if (!paymentId) return; setSaving(true); try { await act("recordPayment", { id: paymentId, ...paymentForm }); setPaymentId(null); setPaymentForm({ provider: "Espèces", reference: "" }); } catch {} finally { setSaving(false); } };
-  return <div><PageHeading eyebrow="GESTION FINANCIÈRE" title="Ventes & finances" subtitle="Suivez les paiements et enregistrez les règlements reçus." action={<button className="btn btn-primary" onClick={() => setInvoice(true)}><Plus size={17} />Créer une facture</button>} /><div className="metrics-grid three"><MetricCard icon={Wallet} label="Revenus encaissés" value={money(paid.reduce((sum, item) => sum + item.amount, 0))} sub="Factures réglées" tone="mint" /><MetricCard icon={FileText} label="En attente" value={money(pending.reduce((sum, item) => sum + item.amount, 0))} sub={`${pending.length} facture(s) à régler`} tone="orange" /><MetricCard icon={Activity} label="Transactions" value={data.payments.length} sub="Dans votre établissement" tone="blue" /></div><section className="card card-pad"><SectionHeading title="Transactions récentes" subtitle="Factures émises et paiements reçus" /><div className="tabs">{([["toutes", `Toutes (${data.payments.length})`], ["attente", `En attente (${pending.length})`], ["payees", `Payées (${paid.length})`]] as const).map(([key, label]) => <button key={key} className={tab === key ? "active" : ""} onClick={() => setTab(key)}>{label}</button>)}</div><div className="table-wrap"><table className="data-table"><thead><tr><th scope="col">PATIENT</th><th scope="col">LIBELLÉ</th><th scope="col">MONTANT</th><th scope="col">DATE</th><th scope="col">MODE</th><th scope="col">STATUT</th><th scope="col">ACTION</th></tr></thead><tbody>{list.map((payment) => <tr key={payment.id}><td><strong>{data.users.find((user) => user.id === payment.patientId)?.fullName || "Patient"}</strong></td><td>{payment.title}</td><td><strong>{money(payment.amount)}</strong></td><td>{shortDate(payment.createdAt)}</td><td>{payment.provider || "—"}</td><td><StatusBadge status={payment.status} /></td><td>{payment.status === "en attente" ? <button className="btn btn-outline btn-sm" onClick={() => { setPaymentId(payment.id); setPaymentForm({ provider: "Espèces", reference: "" }); }}>Enregistrer un paiement</button> : <span className="muted-small">{payment.reference || "—"}</span>}</td></tr>)}</tbody></table>{!list.length && <EmptyState icon={Wallet} title="Aucune transaction" />}</div></section>
+  return <div><PageHeading eyebrow="GESTION FINANCIÈRE" title="Ventes & finances" subtitle="Suivez les paiements et enregistrez les règlements reçus." action={<div className="table-actions"><button className="btn btn-outline" type="button" onClick={() => window.print()}><Printer size={16} />Imprimer</button><button className="btn btn-primary" onClick={() => setInvoice(true)}><Plus size={17} />Créer une facture</button></div>} /><div className="metrics-grid three"><MetricCard icon={Wallet} label="Revenus encaissés" value={money(paid.reduce((sum, item) => sum + item.amount, 0))} sub="Factures réglées" tone="mint" /><MetricCard icon={FileText} label="En attente" value={money(pending.reduce((sum, item) => sum + item.amount, 0))} sub={`${pending.length} facture(s) à régler`} tone="orange" /><MetricCard icon={Activity} label="Transactions" value={data.payments.length} sub="Dans votre établissement" tone="blue" /></div><section className="card card-pad"><div className="section-heading"><div><h2>Transactions récentes</h2><p>Factures émises et paiements reçus</p></div><SearchField value={query} onChange={setQuery} placeholder="Patient, libellé ou référence..." /></div><div className="tabs">{([["toutes", `Toutes (${data.payments.length})`], ["attente", `En attente (${pending.length})`], ["payees", `Payées (${paid.length})`]] as const).map(([key, label]) => <button key={key} className={tab === key ? "active" : ""} onClick={() => setTab(key)}>{label}</button>)}</div><div className="table-wrap"><table className="data-table"><thead><tr><th scope="col">PATIENT</th><th scope="col">LIBELLÉ</th><th scope="col">MONTANT</th><th scope="col">DATE</th><th scope="col">MODE</th><th scope="col">STATUT</th><th scope="col">ACTION</th></tr></thead><tbody>{list.map((payment) => <tr key={payment.id}><td><strong>{data.users.find((user) => user.id === payment.patientId)?.fullName || "Patient"}</strong></td><td>{payment.title}</td><td><strong>{money(payment.amount)}</strong></td><td>{shortDate(payment.createdAt)}</td><td>{payment.provider || "—"}</td><td><StatusBadge status={payment.status} /></td><td>{payment.status === "en attente" ? <button className="btn btn-outline btn-sm" onClick={() => { setPaymentId(payment.id); setPaymentForm({ provider: "Espèces", reference: "" }); }}>Enregistrer un paiement</button> : <span className="muted-small">{payment.reference || "—"}</span>}</td></tr>)}</tbody></table>{!list.length && <EmptyState icon={Wallet} title="Aucune transaction" />}</div></section>
     <Modal open={invoice} onClose={() => setInvoice(false)} title="Créer une facture" subtitle="Le patient sera notifié immédiatement."><form className="form-stack" onSubmit={submit}><label className="field"><span>Patient</span><select value={form.patientId} onChange={(event) => setForm({ ...form, patientId: event.target.value })} required><option value="">Choisir un patient</option>{data.users.filter((user) => user.role === "patient").map((patient) => <option key={patient.id} value={patient.id}>{patient.fullName}</option>)}</select></label><label className="field"><span>Libellé</span><input value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="Ex. Consultation spécialisée" required /></label><label className="field"><span>Montant (FCFA)</span><input type="number" min="1" value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value })} required /></label><div className="modal-actions"><button type="button" className="btn btn-outline" onClick={() => setInvoice(false)}>Annuler</button><button className="btn btn-primary" disabled={saving}>Envoyer la facture</button></div></form></Modal>
     <Modal open={Boolean(paymentId)} onClose={() => setPaymentId(null)} title="Enregistrer un paiement" subtitle="Confirmez uniquement un paiement réellement reçu." size="small"><form className="form-stack" onSubmit={record}><label className="field"><span>Moyen de paiement</span><select value={paymentForm.provider} onChange={(event) => setPaymentForm({ ...paymentForm, provider: event.target.value })}><option>Espèces</option><option>Virement</option><option>Mobile Money (hors ligne)</option><option>Chèque</option></select></label><label className="field"><span>Référence / reçu *</span><input value={paymentForm.reference} onChange={(event) => setPaymentForm({ ...paymentForm, reference: event.target.value })} placeholder="Numéro de reçu ou référence" required /></label><button className="btn btn-primary btn-full" disabled={saving}>{saving ? "Enregistrement..." : "Valider le paiement"}</button></form></Modal></div>;
 }
@@ -107,10 +271,55 @@ function HospitalBlood({ data, act }: ScreenProps) {
   const [selected, setSelected] = useState<number | null>(null);
   const [units, setUnits] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [donationTab, setDonationTab] = useState<"tous" | "planifies" | "effectues">("tous");
+  const [busyDonationId, setBusyDonationId] = useState<number | null>(null);
   const item = data.bloodStocks.find((stock) => stock.id === selected);
   const submit = async (event: FormEvent) => { event.preventDefault(); setSaving(true); try { await act("updateBloodStock", { id: selected, units }); setSelected(null); } catch {} finally { setSaving(false); } };
+  const handleDonation = async (id: number, status: "effectué" | "annulé", creditStock: boolean) => {
+    if (status === "annulé" && !window.confirm("Annuler ce rendez-vous de don de sang ?")) return;
+    setBusyDonationId(id);
+    try { await act("updateDonationStatus", { id, status, creditStock }); } catch {} finally { setBusyDonationId(null); }
+  };
   const low = data.bloodStocks.filter((stock) => stock.units < stock.minUnits);
-  return <div><PageHeading eyebrow="BANQUE DE SANG" title="Stock de sang" subtitle="Suivez les réserves par groupe sanguin et anticipez les besoins." /><div className="blood-summary" data-rise><div className="blood-summary-icon"><Droplets size={28} /></div><div><strong>{data.bloodStocks.reduce((sum, stock) => sum + stock.units, 0)} poches disponibles</strong><p>{low.length} groupe{low.length > 1 ? "s" : ""} sous le seuil de sécurité</p></div><span className="blood-summary-badge">Actualisé en temps réel</span></div><div className="blood-grid">{data.bloodStocks.map((stock) => { const percent = Math.min(100, Math.round(stock.units / Math.max(stock.minUnits * 2, 1) * 100)); const isLow = stock.units < stock.minUnits; return <button className={`blood-card ${isLow ? "low" : ""}`} key={stock.id} data-rise onClick={() => { setSelected(stock.id); setUnits(stock.units); }}><div className="blood-card-top"><Droplets size={22} /><span>{isLow ? "Stock faible" : "Disponible"}</span></div><strong>{stock.bloodGroup}</strong><p><b>{stock.units}</b> poches disponibles</p><div className="progress-track"><i style={{ width: `${percent}%` }} /></div><small>Seuil min. : {stock.minUnits} poches</small></button>; })}</div><section className="card card-pad"><SectionHeading title="Dons récents" subtitle="Dernières contributions enregistrées" />{data.donations.length ? [...data.donations].reverse().map((donation) => <div className="donation-row" key={donation.id}><div className="list-icon rose"><Droplets size={18} /></div><div><strong>{data.users.find((user) => user.id === donation.patientId)?.fullName || "Donneur"}</strong><span>{shortDate(donation.donatedAt)} · {data.users.find((user) => user.id === donation.patientId)?.bloodGroup || "Groupe non renseigné"}</span></div><StatusBadge status={donation.status} /></div>) : <EmptyState icon={Droplets} title="Aucun don récent" />}</section><Modal open={Boolean(selected)} onClose={() => setSelected(null)} title={`Stock ${item?.bloodGroup || ""}`} subtitle="Actualisez le nombre de poches disponibles."><form className="form-stack" onSubmit={submit}><label className="field"><span>Poches disponibles</span><input type="number" min="0" value={units} onChange={(event) => setUnits(Number(event.target.value))} required /></label>{item && units < item.minUnits && <div className="form-warning"><AlertCircle size={16} />Quantité sous le seuil de sécurité ({item.minUnits} poches).</div>}<div className="modal-actions"><button type="button" className="btn btn-outline" onClick={() => setSelected(null)}>Annuler</button><button className="btn btn-primary" disabled={saving}>Enregistrer</button></div></form></Modal></div>;
+  const donations = [...data.donations]
+    .reverse()
+    .filter((d) => donationTab === "tous" || (donationTab === "planifies" ? d.status === "planifié" : d.status === "effectué"));
+
+  return <div>
+    <PageHeading eyebrow="BANQUE DE SANG" title="Stock de sang" subtitle="Suivez les réserves par groupe sanguin, validez les dons et anticipez les besoins." />
+    <div className="blood-summary" data-rise><div className="blood-summary-icon"><Droplets size={28} /></div><div><strong>{data.bloodStocks.reduce((sum, stock) => sum + stock.units, 0)} poches disponibles</strong><p>{low.length} groupe{low.length > 1 ? "s" : ""} sous le seuil de sécurité</p></div><span className="blood-summary-badge">Actualisé en temps réel</span></div>
+    <div className="blood-grid">{data.bloodStocks.map((stock) => { const percent = Math.min(100, Math.round(stock.units / Math.max(stock.minUnits * 2, 1) * 100)); const isLow = stock.units < stock.minUnits; return <button className={`blood-card ${isLow ? "low" : ""}`} key={stock.id} data-rise onClick={() => { setSelected(stock.id); setUnits(stock.units); }}><div className="blood-card-top"><Droplets size={22} /><span>{isLow ? "Stock faible" : "Disponible"}</span></div><strong>{stock.bloodGroup}</strong><p><b>{stock.units}</b> poches disponibles</p><div className="progress-track"><i style={{ width: `${percent}%` }} /></div><small>Seuil min. : {stock.minUnits} poches</small></button>; })}</div>
+    <section className="card card-pad">
+      <SectionHeading title="Dons de sang" subtitle="Validez la collecte des dons planifiés pour créditer automatiquement la banque" />
+      <div className="tabs">
+        {([["tous", `Tous (${data.donations.length})`], ["planifies", `Planifiés (${data.donations.filter((d) => d.status === "planifié").length})`], ["effectues", `Effectués (${data.donations.filter((d) => d.status === "effectué").length})`]] as const).map(([key, label]) => (
+          <button key={key} className={donationTab === key ? "active" : ""} onClick={() => setDonationTab(key)}>{label}</button>
+        ))}
+      </div>
+      {donations.length ? donations.map((donation) => {
+        const donor = data.users.find((user) => user.id === donation.patientId);
+        return <div className="donation-row" key={donation.id}>
+          <div className="list-icon rose"><Droplets size={18} /></div>
+          <div>
+            <strong>{donor?.fullName || "Donneur"}</strong>
+            <span>{shortDate(donation.donatedAt)} · {donor?.bloodGroup || "Groupe non renseigné"}</span>
+          </div>
+          <StatusBadge status={donation.status} />
+          {donation.status === "planifié" && (
+            <div className="table-actions">
+              <button type="button" className="btn btn-primary btn-sm" disabled={busyDonationId === donation.id} onClick={() => handleDonation(donation.id, "effectué", true)}>
+                Confirmer don {donor?.bloodGroup ? `(+1 ${donor.bloodGroup})` : ""}
+              </button>
+              <button type="button" className="btn btn-outline btn-sm" disabled={busyDonationId === donation.id} onClick={() => handleDonation(donation.id, "annulé", false)}>
+                Annuler
+              </button>
+            </div>
+          )}
+        </div>;
+      }) : <EmptyState icon={Droplets} title="Aucun don dans cette catégorie" />}
+    </section>
+    <Modal open={Boolean(selected)} onClose={() => setSelected(null)} title={`Stock ${item?.bloodGroup || ""}`} subtitle="Actualisez le nombre de poches disponibles."><form className="form-stack" onSubmit={submit}><label className="field"><span>Poches disponibles</span><input type="number" min="0" value={units} onChange={(event) => setUnits(Number(event.target.value))} required /></label>{item && units < item.minUnits && <div className="form-warning"><AlertCircle size={16} />Quantité sous le seuil de sécurité ({item.minUnits} poches).</div>}<div className="modal-actions"><button type="button" className="btn btn-outline" onClick={() => setSelected(null)}>Annuler</button><button className="btn btn-primary" disabled={saving}>Enregistrer</button></div></form></Modal>
+  </div>;
 }
 
 function HospitalReports({ data }: ScreenProps) {

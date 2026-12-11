@@ -69,7 +69,7 @@ export function ScrollReveal() {
     // surveille les ajouts de nœuds, sans recalculer à chaque rendu mineur.
     const mutation = new MutationObserver(() => {
       window.clearTimeout(mutationTimer);
-      mutationTimer = window.setTimeout(observeNew, 160);
+      mutationTimer = window.setTimeout(observeNew, 40);
     });
 
     const progress = () => {
@@ -84,6 +84,33 @@ export function ScrollReveal() {
         frame = 0;
         progress();
       });
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      const target = (event.target as HTMLElement | null)?.closest<HTMLElement>(
+        ".card, .metric-card, .service-card, .blood-card, .doctor-card, .location-card, .hospital-card"
+      );
+      if (!target) return;
+      const rect = target.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const x = ((event.clientX - rect.left) / rect.width) * 100;
+      const y = ((event.clientY - rect.top) / rect.height) * 100;
+      target.style.setProperty("--spot-x", `${x.toFixed(1)}%`);
+      target.style.setProperty("--spot-y", `${y.toFixed(1)}%`);
+    };
+
+    const onPointerDown = (event: PointerEvent) => {
+      const target = (event.target as HTMLElement | null)?.closest<HTMLElement>(
+        "button, a, .card, .metric-card, .service-card, .blood-card, .doctor-card, .location-card"
+      );
+      if (!target || !event.clientX || !event.clientY) return;
+      const ring = document.createElement("span");
+      ring.className = "ui-tap-ring";
+      ring.style.left = `${event.clientX}px`;
+      ring.style.top = `${event.clientY}px`;
+      document.body.appendChild(ring);
+      window.setTimeout(() => ring.remove(), 650);
     };
 
     const onReducedChange = () => {
@@ -102,6 +129,8 @@ export function ScrollReveal() {
     mutation.observe(document.body, { childList: true, subtree: true });
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("pointerdown", onPointerDown, { passive: true });
     reduced.addEventListener("change", onReducedChange);
 
     return () => {
@@ -111,8 +140,13 @@ export function ScrollReveal() {
       reduced.removeEventListener("change", onReducedChange);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerdown", onPointerDown);
       if (frame) window.cancelAnimationFrame(frame);
       root.style.removeProperty("--scroll-progress");
+      root.style.removeProperty("--scroll-sin");
+      root.style.removeProperty("--scroll-cos");
+      root.style.removeProperty("--scroll-deg");
       root.classList.remove("js-motion");
     };
   }, [pathname]);

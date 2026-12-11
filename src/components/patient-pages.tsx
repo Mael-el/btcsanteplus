@@ -12,7 +12,6 @@ import {
   AlertCircle,
   ArrowRight,
   BadgeCheck,
-  Bell,
   CalendarDays,
   Check,
   CheckCircle2,
@@ -23,35 +22,31 @@ import {
   Copy,
   Download,
   Droplets,
-  ExternalLink,
   Eye,
   EyeOff,
   FileHeart,
   FileText,
   Heart,
-  HeartHandshake,
   HeartPulse,
   Hospital,
   Info,
-  LocateFixed,
   LockKeyhole,
   LogOut,
   Mail,
   MapPin,
-  MessageCircle,
   Phone,
   Pill,
   Plus,
+  Printer,
   Search,
-  Send,
   ShieldCheck,
-  Sparkles,
   Stethoscope,
   Syringe,
+  Trash2,
+  Upload,
   User,
   UserRound,
   Volume2,
-  Wallet,
   WifiOff,
 } from "lucide-react";
 import { PrivacyCenter } from "@/components/privacy-center";
@@ -59,25 +54,20 @@ import { InstallAppButton } from "@/components/pwa";
 import {
   Avatar,
   DateTile,
+  DocumentPreviewModal,
   EmptyState,
-  MetricCard,
   Modal,
   PageHeading,
-  SearchField,
   SectionHeading,
   StatusBadge,
   firstName,
   hospitalSelectOptions,
   hour,
   longDate,
-  money,
   shortDate,
   type ScreenProps,
 } from "@/components/shared";
-import { IdentitySearch } from "@/components/identity-search";
 import { SearchableSelect } from "@/components/searchable-select";
-import type { Hospital as HospitalType, Pharmacy } from "@/lib/types";
-import type { SymptomAssessment } from "@/lib/clinical";
 import patientStyles from "./patient-home.module.css";
 import { passwordProblem } from "@/lib/passwords";
 
@@ -95,13 +85,7 @@ export function PatientPage({ page, ...props }: ScreenProps & { page: string }) 
     </div>;
   }
   if (page === "profile") return <PatientProfile {...props} />;
-  if (page === "identity") return <IdentitySearch role={props.data.user.role} act={props.act} toast={props.toast} />;
   if (page === "appointments") return <PatientAppointments {...props} />;
-  if (page === "payments") return <PatientPayments {...props} />;
-  if (page === "donations") return <PatientDonations {...props} />;
-  if (page === "locations") return <PatientLocations {...props} />;
-  if (page === "assistant") return <PatientAssistant {...props} />;
-  if (page === "notifications") return <PatientNotifications {...props} />;
   if (page === "settings") return <PatientSettings {...props} />;
   if (page === "privacy") return <PrivacyCenter {...props} />;
   return <PatientOverview {...props} />;
@@ -256,7 +240,7 @@ function BookingModal({ open, onClose, data, act, go }: { open: boolean; onClose
         {!availableDoctors.length && (
           <div className="form-info">
             Les médecins cartographiés ne disposent pas encore d’un agenda BTCsanté+ vérifié. Seuls les praticiens inscrits dans le réseau peuvent recevoir une réservation.
-            <button type="button" className="text-link" onClick={() => { onClose(); go("locations"); }}>Consulter les établissements et cabinets référencés</button>
+            <Link href="/annuaire" className="text-link" onClick={onClose}>Consulter les établissements et cabinets référencés</Link>
           </div>
         )}
         <p className="form-help">Les horaires du praticien ne sont pas synchronisés en temps réel. En cas de doute, contactez l’établissement.</p>
@@ -353,38 +337,6 @@ function RescheduleModal({ id, onClose, data, act }: { id: number | null; onClos
 }
 
 /* ------------------------------------------------------------------ */
-/* Modal de détail / paiement                                         */
-/* ------------------------------------------------------------------ */
-
-function PaymentModal({ id, onClose, data }: { id: number | null; onClose: () => void; data: ScreenProps["data"] }) {
-  const payment = data.payments.find((item) => item.id === id);
-  const hospital = data.hospitals.find((item) => item.id === payment?.hospitalId);
-  return (
-    <Modal open={Boolean(id)} onClose={onClose} title="Régler une facture" subtitle="Paiement auprès de l’établissement." size="small">
-      {payment && (
-        <div className="form-stack">
-          <div className="payment-amount-box">
-            <span>Montant à régler</span>
-            <strong>{money(payment.amount)}</strong>
-            <small>{payment.title}</small>
-          </div>
-          <div className="form-warning">
-            <Info size={16} />
-            <span>Le paiement en ligne n’est pas encore activé. Réglez cette facture auprès de {hospital?.shortName || "l’établissement"} ; il enregistrera le paiement dans votre espace.</span>
-          </div>
-          {hospital?.phone && (
-            <a className="btn btn-outline btn-full" href={`tel:${hospital.phone}`}>
-              Appeler l’établissement ({hospital.phone})
-            </a>
-          )}
-          <button className="btn btn-primary btn-full" onClick={onClose}>Fermer</button>
-        </div>
-      )}
-    </Modal>
-  );
-}
-
-/* ------------------------------------------------------------------ */
 /* 1. Tableau de bord (Overview)                                      */
 /* ------------------------------------------------------------------ */
 
@@ -404,13 +356,19 @@ function PatientOverview(props: ScreenProps) {
     ...data.documents.map((item) => ({ key: `document-${item.id}`, title: item.title, date: item.createdAt, kind: "Document", page: "results" })),
   ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 3);
   const docsAndScripts = data.prescriptions.length + data.documents.length;
-  const pendingPayments = data.payments.filter((item) => item.status === "en attente").length;
+  const pendingConsentRequests = (data.consentRequests || []).filter((item) => item.status === "en attente" && !item.revokedAt).length;
 
   return <div className={patientStyles.home}>
     <header className={patientStyles.welcome} data-rise>
       <div><p className={patientStyles.eyebrow}>MON ESPACE SANTÉ</p><h1>Bonjour, {firstName(data.user.fullName)}.</h1><p>Tout votre suivi médical, clair et accessible en un clic.</p></div>
       <span><CalendarDays size={16} /> {longDate(new Date(data.serverTime))}</span>
     </header>
+    {pendingConsentRequests > 0 && (
+      <div className="stock-warning" role="status" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+        <span><ShieldCheck size={18} style={{ verticalAlign: "text-bottom", marginRight: 6 }} /><strong>{pendingConsentRequests} demande{pendingConsentRequests > 1 ? "s" : ""} d’accès à votre dossier</strong> {pendingConsentRequests > 1 ? "attendent" : "attend"} votre décision.</span>
+        <button type="button" className="btn btn-primary btn-sm" onClick={() => go("privacy")}>Décider maintenant <ArrowRight size={14} /></button>
+      </div>
+    )}
     <div className={patientStyles.summaryStrip}>
       <button type="button" className={patientStyles.summaryTile} onClick={() => go("appointments")}>
         <span><CalendarDays size={20} /></span>
@@ -420,9 +378,9 @@ function PatientOverview(props: ScreenProps) {
         <span><FileHeart size={20} /></span>
         <div><strong>{docsAndScripts}</strong><span>Ordonnances & docs</span></div>
       </button>
-      <button type="button" className={`${patientStyles.summaryTile} ${pendingPayments > 0 ? patientStyles.summaryTileAlert : ""}`} onClick={() => go("payments")}>
-        <span><Wallet size={20} /></span>
-        <div><strong>{pendingPayments}</strong><span>Facture{pendingPayments > 1 ? "s" : ""} à régler</span></div>
+      <button type="button" className={`${patientStyles.summaryTile} ${pendingConsentRequests > 0 ? patientStyles.summaryTileAlert : ""}`} onClick={() => go("privacy")}>
+        <span><ShieldCheck size={20} /></span>
+        <div><strong>{pendingConsentRequests}</strong><span>Demande{pendingConsentRequests > 1 ? "s" : ""} d’accès</span></div>
       </button>
     </div>
     <div className={patientStyles.layout}>
@@ -760,11 +718,163 @@ function PatientAppointments(props: ScreenProps) {
 /* 4. Dossier médical                                                 */
 /* ------------------------------------------------------------------ */
 
-function PatientRecords({ data }: ScreenProps) {
+function PatientUploadModal({ open, onClose, refresh, toast }: { open: boolean; onClose: () => void } & Pick<ScreenProps, "refresh" | "toast">) {
+  const [title, setTitle] = useState("");
+  const [category, setCategory] = useState("analyse");
+  const [file, setFile] = useState<File | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!file) return;
+    setSaving(true);
+    try {
+      const form = new FormData();
+      form.append("title", title);
+      form.append("category", category);
+      form.append("file", file);
+      const response = await fetch("/api/documents", { method: "POST", headers: sessionHeaders(), body: form });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Envoi impossible.");
+      await refresh();
+      toast(result.message || "Document enregistré.");
+      setTitle("");
+      setFile(null);
+      onClose();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Erreur d’envoi.", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal open={open} onClose={onClose} title="Importer un document personnel" subtitle="Vos bilans, résultats papier ou carnets sont chiffrés et stockés dans votre espace.">
+      <form className="form-stack" onSubmit={submit}>
+        <div className="form-grid">
+          <label className="field">
+            <span>Titre du document *</span>
+            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex. Bilan sanguin, Carnet de vaccination..." minLength={3} required />
+          </label>
+          <label className="field">
+            <span>Catégorie</span>
+            <select value={category} onChange={(e) => setCategory(e.target.value)}>
+              <option value="analyse">Analyse / Biologie</option>
+              <option value="imagerie">Imagerie médicale</option>
+              <option value="autre">Autre document</option>
+            </select>
+          </label>
+        </div>
+        <label className="upload-drop">
+          <Upload size={24} />
+          <strong>{file ? file.name : "Choisir un fichier PDF, PNG ou JPG"}</strong>
+          <span>5 Mo maximum · chiffré dès l’envoi</span>
+          <input type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" onChange={(e) => setFile(e.target.files?.[0] || null)} required />
+        </label>
+        <div className="modal-actions">
+          <button type="button" className="btn btn-outline" onClick={onClose}>Annuler</button>
+          <button className="btn btn-primary" disabled={saving || !file || title.trim().length < 3}>
+            {saving ? "Chiffrement & envoi..." : "Enregistrer dans mon dossier"}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function AddSelfRecordModal({ open, onClose, act }: { open: boolean; onClose: () => void; act: ScreenProps["act"] }) {
+  const [category, setCategory] = useState("auto-suivi");
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [details, setDetails] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const presets: Array<[string, string, string]> = [
+    ["Tension artérielle", "auto-suivi", "120/80 mmHg"],
+    ["Glycémie à jeun", "auto-suivi", "0,95 g/L"],
+    ["Poids", "auto-suivi", "68 kg"],
+    ["Allergie médicamenteuse", "allergie", "Pénicilline — réaction cutanée"],
+    ["Vaccin Fièvre Jaune", "vaccin", "Rappel effectué"],
+  ];
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      await act("addSelfRecord", { category, title, description, details });
+      setTitle("");
+      setDescription("");
+      setDetails("");
+      onClose();
+    } catch { /* toast géré par act */ } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal open={open} onClose={onClose} title="Ajouter une mesure ou note personnelle" subtitle="Complétez votre suivi (constantes, allergies, vaccins antérieurs)." size="medium">
+      <form className="form-stack" onSubmit={submit}>
+        <div className="quick-pick-row">
+          <span className="quick-pick-label">Modèles rapides :</span>
+          <div className="quick-pick-chips">
+            {presets.map(([presetTitle, presetCat, presetVal]) => (
+              <button
+                type="button"
+                key={presetTitle}
+                className="quick-pick-chip"
+                onClick={() => { setCategory(presetCat); setTitle(presetTitle); setDescription(presetVal); }}
+              >
+                {presetTitle}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="form-grid">
+          <label className="field">
+            <span>Catégorie *</span>
+            <select value={category} onChange={(e) => setCategory(e.target.value)}>
+              <option value="auto-suivi">Auto-suivi (constantes)</option>
+              <option value="allergie">Allergie / Intolérance</option>
+              <option value="vaccin">Vaccination</option>
+              <option value="analyse">Résultat / Mesure</option>
+            </select>
+          </label>
+          <label className="field">
+            <span>Intitulé *</span>
+            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex. Tension du matin, Allergie..." minLength={3} maxLength={180} required />
+          </label>
+        </div>
+        <label className="field">
+          <span>Valeur ou observation *</span>
+          <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder="Ex. 125/82 mmHg au repos, ou réaction observée..." minLength={2} maxLength={2000} required />
+        </label>
+        <label className="field">
+          <span>Précisions (optionnel)</span>
+          <input value={details} onChange={(e) => setDetails(e.target.value)} placeholder="Ex. Mesuré avant repas, brassard gauche..." maxLength={1000} />
+        </label>
+        <div className="modal-actions">
+          <button type="button" className="btn btn-outline" onClick={onClose}>Annuler</button>
+          <button className="btn btn-primary" disabled={saving || title.trim().length < 3 || description.trim().length < 2}>
+            {saving ? "Enregistrement..." : "Ajouter au dossier"}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function PatientRecords({ data, act, refresh, toast }: ScreenProps) {
   const [tab, setTab] = useState("tout");
+  const [addNoteOpen, setAddNoteOpen] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [previewDoc, setPreviewDoc] = useState<typeof data.documents[number] | null>(null);
+  const [deletingDocId, setDeletingDocId] = useState<number | null>(null);
+
   const tabs = [
     ["tout", "Tous les événements"],
     ["consultation", "Consultations"],
+    ["auto-suivi", "Auto-suivi"],
+    ["allergie", "Allergies"],
     ["analyse", "Analyses"],
     ["vaccin", "Vaccins"],
     ["documents", "Documents"],
@@ -773,16 +883,40 @@ function PatientRecords({ data }: ScreenProps) {
     .filter((record) => tab === "tout" || record.category === tab)
     .sort((a, b) => new Date(b.recordedAt).getTime() - new Date(a.recordedAt).getTime());
 
+  const deletePersonalDoc = async (docId: number, title: string) => {
+    if (!window.confirm(`Supprimer le document personnel « ${title} » ?`)) return;
+    setDeletingDocId(docId);
+    try {
+      const response = await fetch(`/api/documents/${docId}`, { method: "DELETE", headers: sessionHeaders() });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Suppression impossible.");
+      await refresh();
+      toast(result.message || "Document supprimé.");
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Erreur de suppression.", "error");
+    } finally {
+      setDeletingDocId(null);
+    }
+  };
+
   return (
     <div>
       <PageHeading
         eyebrow="MON ESPACE PATIENT"
         title="Mon dossier médical"
-        subtitle="Toute votre histoire de santé, réunie et sécurisée au même endroit."
+        subtitle="Toute votre histoire de santé, vos constantes et vos documents réunis au même endroit."
         action={
-          <a className="btn btn-primary" href="/api/export?type=dossier">
-            <Download size={17} /> Télécharger le dossier
-          </a>
+          <div className="table-actions" style={{ flexWrap: "wrap" }}>
+            <button type="button" className="btn btn-soft" onClick={() => setAddNoteOpen(true)}>
+              <Plus size={16} /> Ajouter une mesure
+            </button>
+            <button type="button" className="btn btn-outline" onClick={() => setUploadOpen(true)}>
+              <Upload size={16} /> Importer un document
+            </button>
+            <a className="btn btn-primary" href="/api/export?type=dossier">
+              <Download size={17} /> Export PDF
+            </a>
+          </div>
         }
       />
 
@@ -805,18 +939,34 @@ function PatientRecords({ data }: ScreenProps) {
                   <div className="record-entry-body">
                     <div className="record-entry-top">
                       <span className="type-tag purple">{document.category.toUpperCase()}</span>
-                      <span>{shortDate(document.createdAt)}</span>
+                      <span>{shortDate(document.createdAt)}{document.doctorId === null ? " · Document personnel" : ""}</span>
                     </div>
                     <h3>{document.title}</h3>
                     <p>{document.fileName}</p>
                   </div>
-                  <a className="icon-button" href={`/api/documents/${document.id}`} aria-label="Télécharger le document">
-                    <Download size={18} />
-                  </a>
+                  <div className="row-actions">
+                    <button type="button" className="icon-button" onClick={() => setPreviewDoc(document)} aria-label="Aperçu du document">
+                      <Eye size={18} />
+                    </button>
+                    <a className="icon-button" href={`/api/documents/${document.id}`} aria-label="Télécharger le document">
+                      <Download size={18} />
+                    </a>
+                    {document.doctorId === null && (
+                      <button
+                        type="button"
+                        className="icon-button"
+                        disabled={deletingDocId === document.id}
+                        onClick={() => deletePersonalDoc(document.id, document.title)}
+                        aria-label="Supprimer ce document personnel"
+                      >
+                        <Trash2 size={17} />
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))
             ) : (
-              <EmptyState title="Aucun document à télécharger" />
+              <EmptyState title="Aucun document à télécharger" description="Importez vos propres analyses ou ordonnances papier pour les conserver en sécurité." action="Importer un document" onAction={() => setUploadOpen(true)} />
             )}
           </div>
         ) : (
@@ -824,15 +974,15 @@ function PatientRecords({ data }: ScreenProps) {
             {filtered.length ? (
               filtered.map((record) => (
                 <div className="record-entry" key={record.id}>
-                  <div className={`record-entry-icon ${record.category === "vaccin" ? "blue" : record.category === "analyse" ? "purple" : "mint"}`}>
-                    {record.category === "vaccin" ? <Syringe size={21} /> : record.category === "analyse" ? <Activity size={21} /> : <Stethoscope size={21} />}
+                  <div className={`record-entry-icon ${record.category === "vaccin" ? "blue" : record.category === "analyse" ? "purple" : record.category === "allergie" ? "orange" : "mint"}`}>
+                    {record.category === "vaccin" ? <Syringe size={21} /> : record.category === "analyse" ? <Activity size={21} /> : record.category === "allergie" ? <AlertCircle size={21} /> : <Stethoscope size={21} />}
                   </div>
                   <div className="record-entry-body">
                     <div className="record-entry-top">
-                      <span className={`type-tag ${record.category === "vaccin" ? "blue" : record.category === "analyse" ? "purple" : "mint"}`}>
+                      <span className={`type-tag ${record.category === "vaccin" ? "blue" : record.category === "analyse" ? "purple" : record.category === "allergie" ? "orange" : "mint"}`}>
                         {record.category.toUpperCase()}
                       </span>
-                      <span>{shortDate(record.recordedAt)}</span>
+                      <span>{shortDate(record.recordedAt)}{(record.revision || 1) > 1 ? ` · Révision #${record.revision}` : ""}</span>
                     </div>
                     <h3>{record.title}</h3>
                     <p>{record.description}</p>
@@ -842,7 +992,7 @@ function PatientRecords({ data }: ScreenProps) {
                 </div>
               ))
             ) : (
-              <EmptyState title="Aucune donnée dans cette catégorie" />
+              <EmptyState title="Aucune donnée dans cette catégorie" action="Ajouter une mesure" onAction={() => setAddNoteOpen(true)} />
             )}
           </div>
         )}
@@ -850,8 +1000,12 @@ function PatientRecords({ data }: ScreenProps) {
 
       <div className="record-security-note">
         <ShieldCheck size={19} />
-        <span>Gérez les autorisations de partage de votre dossier dans « Confidentialité & droits ».</span>
+        <span>Vos notes personnelles restent sous votre contrôle. Gérez les partages dans « Confidentialité & droits ».</span>
       </div>
+
+      <AddSelfRecordModal open={addNoteOpen} onClose={() => setAddNoteOpen(false)} act={act} />
+      <PatientUploadModal open={uploadOpen} onClose={() => setUploadOpen(false)} refresh={refresh} toast={toast} />
+      <DocumentPreviewModal doc={previewDoc} onClose={() => setPreviewDoc(null)} />
     </div>
   );
 }
@@ -965,33 +1119,35 @@ function PatientPrescriptions({ data, go }: ScreenProps) {
 /* 6. Résultats d'examens                                             */
 /* ------------------------------------------------------------------ */
 
-function PatientResults({ data, go }: ScreenProps) {
+function PatientResults({ data, go, refresh, toast }: ScreenProps) {
   const [tab, setTab] = useState("tous");
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [previewDoc, setPreviewDoc] = useState<typeof data.documents[number] | null>(null);
 
   const allResults = useMemo(() => {
     const fromDocs = data.documents.map((d) => ({
       id: `doc-${d.id}`,
-      documentId: d.id,
+      document: d,
       title: d.title,
       category: d.category,
       fileName: d.fileName,
       mimeType: d.mimeType,
       date: d.createdAt,
-      doctor: data.doctors.find((doc) => doc.id === d.doctorId)?.name || "Laboratoire / Praticien",
+      doctor: d.doctorId ? (data.doctors.find((doc) => doc.id === d.doctorId)?.name || "Laboratoire / Praticien") : "Document importé par vous",
       isFile: true,
-      description: "Document transmis par le soignant.",
+      description: d.doctorId ? "Document transmis par le soignant." : "Document personnel chiffré.",
     }));
     const fromRecords = data.records
       .filter((r) => r.category === "analyse" || r.category === "imagerie")
       .map((r) => ({
         id: `rec-${r.id}`,
-        documentId: null,
+        document: null,
         title: r.title,
         category: r.category,
         fileName: r.details || "Rapport clinique",
         mimeType: "text/plain",
         date: r.recordedAt,
-        doctor: "Service médical hospitalier",
+        doctor: r.hospitalId ? "Service médical hospitalier" : "Mesure personnelle",
         isFile: false,
         description: r.description,
       }));
@@ -1012,11 +1168,16 @@ function PatientResults({ data, go }: ScreenProps) {
       <PageHeading
         eyebrow="EXAMENS & ANALYSES"
         title="Résultats d'examens"
-        subtitle="Consultez et téléchargez vos analyses de laboratoire, radiographies et comptes-rendus médicaux."
+        subtitle="Consultez, prévisualisez et importez vos analyses de laboratoire, radiographies et comptes-rendus."
         action={
-          <a className="btn btn-outline" href="/api/export?type=dossier">
-            <Download size={16} /> Exporter le dossier complet
-          </a>
+          <div className="table-actions" style={{ flexWrap: "wrap" }}>
+            <button type="button" className="btn btn-soft" onClick={() => setUploadOpen(true)}>
+              <Upload size={16} /> Importer un résultat
+            </button>
+            <a className="btn btn-outline" href="/api/export?type=dossier">
+              <Download size={16} /> Exporter le dossier
+            </a>
+          </div>
         }
       />
 
@@ -1057,15 +1218,15 @@ function PatientResults({ data, go }: ScreenProps) {
                   <span>{item.fileName}</span>
                 </div>
 
-                {item.isFile && item.documentId ? (
-                  <a
-                    className="btn btn-primary btn-sm btn-full"
-                    href={`/api/documents/${item.documentId}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <Download size={15} /> Télécharger le document
-                  </a>
+                {item.isFile && item.document ? (
+                  <div className="table-actions" style={{ flexWrap: "wrap" }}>
+                    <button type="button" className="btn btn-soft btn-sm" onClick={() => setPreviewDoc(item.document!)}>
+                      <Eye size={15} /> Aperçu
+                    </button>
+                    <a className="btn btn-primary btn-sm" href={`/api/documents/${item.document.id}`} download>
+                      <Download size={15} /> Télécharger
+                    </a>
+                  </div>
                 ) : (
                   <button className="btn btn-soft btn-sm btn-full" onClick={() => go("records")}>
                     <FileHeart size={15} /> Voir dans le dossier
@@ -1078,12 +1239,14 @@ function PatientResults({ data, go }: ScreenProps) {
           <EmptyState
             icon={Activity}
             title="Aucun résultat d'examen"
-            description="Les résultats d'analyses et comptes-rendus publiés par vos soignants apparaîtront ici."
-            action="Voir mon dossier"
-            onAction={() => go("records")}
+            description="Les résultats d'analyses et comptes-rendus publiés par vos soignants ou importés par vous apparaîtront ici."
+            action="Importer un résultat"
+            onAction={() => setUploadOpen(true)}
           />
         )}
       </section>
+      <PatientUploadModal open={uploadOpen} onClose={() => setUploadOpen(false)} refresh={refresh} toast={toast} />
+      <DocumentPreviewModal doc={previewDoc} onClose={() => setPreviewDoc(null)} />
     </div>
   );
 }
@@ -1253,494 +1416,6 @@ function PatientHistory({ data }: ScreenProps) {
             title="Aucun historique"
             description="Votre activité médicale et les événements de sécurité s'afficheront chronologiquement ici."
           />
-        )}
-      </section>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* 8. Paiements                                                       */
-/* ------------------------------------------------------------------ */
-
-function PatientPayments(props: ScreenProps) {
-  const { data } = props;
-  const [selected, setSelected] = useState<number | null>(null);
-  const due = data.payments.filter((item) => item.status !== "payé");
-  const paid = data.payments.filter((item) => item.status === "payé");
-
-  return (
-    <div>
-      <PageHeading eyebrow="FINANCES DE SANTÉ" title="Paiements & Factures" subtitle="Retrouvez l’historique de vos prestations de soins et vos reçus." />
-      <div className="metrics-grid three">
-        <MetricCard icon={Wallet} label="Factures en attente" value={String(due.length).padStart(2, "0")} sub="À régler en clinique" tone="orange" />
-        <MetricCard icon={CheckCircle2} label="Factures réglées" value={String(paid.length).padStart(2, "0")} sub="Prestations acquittées" tone="mint" />
-        <MetricCard icon={FileText} label="Total engagé" value={money(data.payments.reduce((sum, item) => sum + item.amount, 0))} sub="Dépenses cumulées" tone="blue" />
-      </div>
-
-      <section className="card card-pad">
-        <SectionHeading title="Factures à régler" subtitle="Règlements en attente auprès des établissements" />
-        {due.length ? (
-          <div className="payment-list">
-            {due.map((item) => (
-              <div className="payment-row" key={item.id}>
-                <div><strong>{item.title}</strong><span>{data.hospitals.find((h) => h.id === item.hospitalId)?.shortName || "Établissement"} · {shortDate(item.createdAt)}</span></div>
-                <div className="payment-amount">{money(item.amount)}</div>
-                <button className="btn btn-primary btn-sm" onClick={() => setSelected(item.id)}>Détails</button>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <EmptyState icon={CheckCircle2} title="Aucune facture en attente" description="Toutes vos prestations de soins sont actuellement à jour." />
-        )}
-      </section>
-
-      <section className="card card-pad" style={{ marginTop: 20 }}>
-        <SectionHeading title="Historique des paiements acquittés" subtitle="Reçus enregistrés par les établissements" />
-        {paid.length ? (
-          <div className="payment-list">
-            {paid.map((item) => (
-              <div className="payment-row" key={item.id}>
-                <div><strong>{item.title}</strong><span>{data.hospitals.find((h) => h.id === item.hospitalId)?.shortName} · Référence : {item.reference || `#${item.id}`}</span></div>
-                <div className="payment-amount">{money(item.amount)}</div>
-                <StatusBadge status="payé" />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <EmptyState icon={Wallet} title="Aucun reçu pour l’instant" description="Vos règlements confirmés apparaîtront ici." />
-        )}
-      </section>
-
-      <PaymentModal id={selected} onClose={() => setSelected(null)} data={data} />
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* 9. Don de sang                                                     */
-/* ------------------------------------------------------------------ */
-
-function PatientDonations({ data, act }: ScreenProps) {
-  const [hospitalId, setHospitalId] = useState(String(data.hospitals[0]?.id || ""));
-  const [date, setDate] = useState("");
-  const [saving, setSaving] = useState(false);
-  const donations = data.donations;
-
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    setSaving(true);
-    try {
-      await act("planDonation", { hospitalId: Number(hospitalId), date });
-      setDate("");
-    } catch {
-      /* feedback fourni par act */
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <div>
-      <PageHeading eyebrow="SOLIDARITÉ NATIONALE" title="Don de sang" subtitle="Chaque don sauve des vies dans les hôpitaux béninois." />
-      <div className="donation-hero">
-        <div className="donation-heart"><Heart size={30} /></div>
-        <div>
-          <h2>Un geste simple qui sauve trois vies.</h2>
-          <p>Planifiez votre prochain don de sang dans l’établissement partenaire de votre choix.</p>
-        </div>
-      </div>
-
-      <div className="dashboard-columns">
-        <div className="dashboard-main-column">
-          <section className="card card-pad">
-            <SectionHeading title="Planifier un don" subtitle="Choisissez votre centre de collecte" />
-            <form className="form-stack" onSubmit={submit}>
-              <label className="field">
-                <span>Centre de collecte *</span>
-                <SearchableSelect
-                  value={hospitalId}
-                  onChange={setHospitalId}
-                  options={hospitalSelectOptions(data)}
-                />
-              </label>
-              <label className="field">
-                <span>Date souhaitée *</span>
-                <input type="date" value={date} min={data.serverTime.slice(0, 10)} onChange={(e) => setDate(e.target.value)} required />
-              </label>
-              <button className="btn btn-primary" disabled={saving || !date}>
-                {saving ? "Enregistrement..." : "Confirmer mon intention de don"}
-              </button>
-            </form>
-          </section>
-
-          <section className="card card-pad">
-            <SectionHeading title="Mes dons de sang" subtitle="Historique de vos participations" />
-            {donations.length ? (
-              <div className="recent-list">
-                {donations.map((d) => (
-                  <div className="recent-row" key={d.id}>
-                    <div className="list-icon rose"><Droplets size={18} /></div>
-                    <div>
-                      <strong>Don de sang · {data.hospitals.find((h) => h.id === d.hospitalId)?.shortName || "Centre national"}</strong>
-                      <span>Statut : {d.status}</span>
-                    </div>
-                    <small>{shortDate(d.donatedAt)}</small>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <EmptyState icon={Droplets} title="Aucun don planifié" description="Planifiez votre premier don dès aujourd’hui." />
-            )}
-          </section>
-        </div>
-
-        <div className="dashboard-side-column">
-          <div className="card card-pad">
-            <SectionHeading title="Mon profil donneur" subtitle="Informations transfusionnelles" />
-            <div className="blood-profile-box">
-              <Droplets size={32} className="blood-drop-icon" />
-              <div>
-                <span>Groupe sanguin</span>
-                <strong>{data.user.bloodGroup || "Non renseigné"}</strong>
-              </div>
-            </div>
-            <p className="setting-note">Votre groupe sanguin est vérifié lors de votre premier don médicalisé.</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* 10. Trouver un centre                                              */
-/* ------------------------------------------------------------------ */
-
-const FACILITY_CATEGORY_LABELS: Record<string, string> = {
-  alternative: "Médecine alternative",
-  blood_bank: "Banque de sang",
-  birthing_centre: "Maternité",
-  centre: "Centre de santé",
-  clinic: "Clinique",
-  dentist: "Cabinet dentaire",
-  doctor: "Cabinet médical",
-  doctors: "Cabinet médical",
-  hospital: "Hôpital / centre de soins",
-  laboratory: "Laboratoire médical",
-  nurse: "Soins infirmiers",
-  psychotherapist: "Psychothérapie",
-  rehabilitation: "Réadaptation",
-  social_facility: "Structure médico-sociale",
-  yes: "Structure de santé (catégorie non précisée)",
-  pharmacy: "Pharmacie",
-};
-
-function PatientLocations({ data }: ScreenProps) {
-  const [tab, setTab] = useState<"hospitals" | "pharmacies">("hospitals");
-  const [query, setQuery] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("all");
-  const [page, setPage] = useState(0);
-  const search = query.toLowerCase();
-  const pageSize = 30;
-  const hospitals = [
-    ...data.hospitals.map((hospital) => ({
-      id: `hospital-${hospital.id}`,
-      name: hospital.name,
-      category: hospital.type,
-      city: hospital.city,
-      address: hospital.address,
-      phone: hospital.phone || null,
-      details: `Capacité : ${hospital.bedsTotal} lits (${hospital.bedsTotal - hospital.bedsOccupied} disponibles)`,
-      status: hospital.isActive ? "actif" : "inactif",
-      categoryKey: hospital.type,
-      sourceUrl: null,
-      sourceName: null,
-      sourceLicense: null,
-      sourceSnapshotDate: null,
-    })),
-    ...data.healthFacilities.filter((facility) => facility.kind === "facility").map((facility) => ({
-      id: `osm-${facility.id}`,
-      name: facility.name || `${FACILITY_CATEGORY_LABELS[facility.category] || "Établissement"} (nom non renseigné dans OpenStreetMap)`,
-      category: FACILITY_CATEGORY_LABELS[facility.category === "doctors" ? "doctor" : facility.category] || facility.category.replaceAll("_", " "),
-      city: facility.city || facility.locality || "Localité non renseignée",
-      address: facility.address,
-      phone: facility.phone,
-      details: null,
-      status: null,
-      categoryKey: facility.category === "doctors" ? "doctor" : facility.category,
-      sourceUrl: facility.sourceUrl,
-      sourceName: facility.sourceName,
-      sourceLicense: facility.sourceLicense,
-      sourceSnapshotDate: facility.sourceSnapshotDate,
-    })),
-  ];
-  const pharmacies = [
-    ...data.pharmacies.map((pharmacy) => ({
-      id: `pharmacy-${pharmacy.id}`,
-      name: pharmacy.name,
-      category: "Pharmacie",
-      city: pharmacy.city,
-      address: pharmacy.address,
-      phone: pharmacy.phone || null,
-      hours: pharmacy.hours || null,
-      categoryKey: "pharmacy",
-      sourceUrl: null,
-      sourceName: null,
-      sourceLicense: null,
-      sourceSnapshotDate: null,
-    })),
-    ...data.healthFacilities.filter((facility) => facility.kind === "pharmacy").map((facility) => ({
-      id: `osm-${facility.id}`,
-      name: facility.name || "Pharmacie (nom non renseigné dans OpenStreetMap)",
-      category: "Pharmacie",
-      city: facility.city || facility.locality || "Localité non renseignée",
-      address: facility.address,
-      phone: facility.phone,
-      hours: facility.openingHours,
-      categoryKey: "pharmacy",
-      sourceUrl: facility.sourceUrl,
-      sourceName: facility.sourceName,
-      sourceLicense: facility.sourceLicense,
-      sourceSnapshotDate: facility.sourceSnapshotDate,
-    })),
-  ];
-  const categoryOptions = [...new Map((tab === "hospitals" ? hospitals : pharmacies).map((location) => [location.categoryKey, location.category])).entries()]
-    .sort((a, b) => a[1].localeCompare(b[1], "fr"));
-  const searchSuggestions = (tab === "hospitals" ? hospitals : pharmacies)
-    .filter((location) => !location.name.includes("nom non renseigné"))
-    .filter((location) => !search || `${location.name} ${location.city}`.toLowerCase().includes(search))
-    .slice(0, 50);
-  const matchesLocation = (location: { categoryKey: string; name: string; city: string; category: string }) =>
-    (categoryFilter === "all" || location.categoryKey === categoryFilter) &&
-    `${location.name} ${location.city} ${location.category}`.toLowerCase().includes(search);
-  const matchingHospitals = hospitals.filter(matchesLocation);
-  const matchingPharmacies = pharmacies.filter(matchesLocation);
-  const visibleHospitals = matchingHospitals.slice(page * pageSize, (page + 1) * pageSize);
-  const visiblePharmacies = matchingPharmacies.slice(page * pageSize, (page + 1) * pageSize);
-  const matchingCount = tab === "hospitals" ? matchingHospitals.length : matchingPharmacies.length;
-  const updateQuery = (value: string) => { setQuery(value); setPage(0); };
-  const updateCategory = (value: string) => { setCategoryFilter(value); setPage(0); };
-
-  return (
-    <div>
-      <PageHeading eyebrow="RÉSEAU DE SANTÉ" title="Trouver un centre" subtitle="Établissements de santé et pharmacies cartographiés au Bénin. Vérifiez les informations avant de vous déplacer." action={<Link href="/annuaire" className="btn btn-outline">Ouvrir l’annuaire public <ArrowRight size={16} /></Link>} />
-      <div className="location-toolbar">
-        <div className="tabs">
-          <button className={tab === "hospitals" ? "active" : ""} onClick={() => { setTab("hospitals"); updateCategory("all"); }}>Établissements & professionnels ({hospitals.length})</button>
-          <button className={tab === "pharmacies" ? "active" : ""} onClick={() => { setTab("pharmacies"); updateCategory("all"); }}>Pharmacies ({pharmacies.length})</button>
-        </div>
-        <label className="field location-category-filter"><span>Type</span><select value={categoryFilter} onChange={(event) => updateCategory(event.target.value)}><option value="all">Tous les types</option>{categoryOptions.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-        <div className="search-field">
-          <Search size={16} />
-          <input value={query} onChange={(e) => updateQuery(e.target.value)} placeholder="Rechercher un nom ou une ville..." list="health-location-suggestions" aria-label="Rechercher un établissement par nom ou ville" />
-          <datalist id="health-location-suggestions">{searchSuggestions.map((location) => <option key={location.id} value={location.name} label={`${location.city} · ${location.category}`} />)}</datalist>
-        </div>
-      </div>
-
-      <div className="location-grid">
-        {tab === "hospitals" ? (
-          visibleHospitals.length ? (
-            visibleHospitals.map((hospital) => (
-              <div className="location-card" key={hospital.id}>
-                <div className="location-card-head">
-                  <div>
-                    <span className="type-tag blue">{hospital.category.toUpperCase()}</span>
-                    <h3>{hospital.name}</h3>
-                  </div>
-                  <Hospital size={22} className="location-icon" />
-                </div>
-                <p><MapPin size={14} /> {hospital.address ? `${hospital.address}, ` : ""}{hospital.city}</p>
-                {hospital.phone && <p><Phone size={14} /> <a href={`tel:${hospital.phone}`}>{hospital.phone}</a></p>}
-                <div className="location-card-foot">
-                  {hospital.details ? <><span>{hospital.details}</span>{hospital.status && <StatusBadge status={hospital.status} />}</> : <span>Établissement cartographié · activité à confirmer</span>}
-                </div>
-                {hospital.sourceUrl && <p className="location-source">Source : {hospital.sourceName} · relevé du {shortDate(hospital.sourceSnapshotDate)} · {hospital.sourceLicense} · <a href={hospital.sourceUrl} target="_blank" rel="noreferrer">Voir la carte<ExternalLink size={12} /></a></p>}
-              </div>
-            ))
-          ) : (
-            <EmptyState title="Aucun établissement trouvé" />
-          )
-        ) : visiblePharmacies.length ? (
-          visiblePharmacies.map((pharmacy) => (
-            <div className="location-card" key={pharmacy.id}>
-              <div className="location-card-head">
-                <div>
-                  <span className="type-tag mint">PHARMACIE</span>
-                  <h3>{pharmacy.name}</h3>
-                </div>
-                <Pill size={22} className="location-icon" />
-              </div>
-              <p><MapPin size={14} /> {pharmacy.address ? `${pharmacy.address}, ` : ""}{pharmacy.city}</p>
-              {pharmacy.phone && <p><Phone size={14} /> <a href={`tel:${pharmacy.phone}`}>{pharmacy.phone}</a></p>}
-              <div className="location-card-foot">
-                <span>{pharmacy.hours ? `Horaires déclarés : ${pharmacy.hours}` : "Horaires non renseignés"}</span>
-                <span className="status-badge">Garde non renseignée</span>
-              </div>
-              {pharmacy.sourceUrl && <p className="location-source">Source : {pharmacy.sourceName} · relevé du {shortDate(pharmacy.sourceSnapshotDate)} · {pharmacy.sourceLicense} · <a href={pharmacy.sourceUrl} target="_blank" rel="noreferrer">Voir la carte<ExternalLink size={12} /></a></p>}
-            </div>
-          ))
-        ) : (
-          <EmptyState title="Aucune pharmacie trouvée" />
-        )}
-      </div>
-      {matchingCount > pageSize && <div className="location-pagination">
-        <span>{page * pageSize + 1}–{Math.min((page + 1) * pageSize, matchingCount)} sur {matchingCount}</span>
-        <button className="btn btn-outline btn-sm" disabled={page === 0} onClick={() => setPage(page - 1)}>Précédent</button>
-        <button className="btn btn-outline btn-sm" disabled={(page + 1) * pageSize >= matchingCount} onClick={() => setPage(page + 1)}>Suivant</button>
-      </div>}
-      <p className="location-data-note">Les noms proposés sont ceux des lieux ou cabinets cartographiés, pas un annuaire vérifié de médecins individuels. Ces données OpenStreetMap peuvent être incomplètes ou anciennes et ne confirment ni l’activité ni l’ouverture. Les médecins réservables doivent être inscrits et validés dans le réseau BTCsanté+. Aucun calendrier de pharmacie de garde daté et vérifiable n’étant disponible, aucune garde actuelle n’est affichée. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">Attribution et licence OpenStreetMap<ExternalLink size={12} /></a></p>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* 11. Assistant santé                                                */
-/* ------------------------------------------------------------------ */
-
-function PatientAssistant({ go, openEmergency }: ScreenProps) {
-  const [messages, setMessages] = useState<Array<{ sender: "user" | "bot"; text: string; assessment?: SymptomAssessment }>>([
-    {
-      sender: "bot",
-      text: "Bonjour ! Je suis l'assistant d'orientation BTCsanté+. Décrivez vos symptômes et je vous guiderai vers le service ou le professionnel adapté. En cas d'urgence vitale, contactez immédiatement le SAMU (112 / 118).",
-    },
-  ]);
-  const [input, setInput] = useState("");
-  const [loading, setLoading] = useState(false);
-  // Aucune donnée ne part vers un service externe sans accord explicite : le
-  // consentement est demandé une fois, ici, et reste sous contrôle du patient.
-  const [aiConsent, setAiConsent] = useState(false);
-
-  const send = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!input.trim() || loading) return;
-    const text = input.trim();
-    setInput("");
-    setMessages((prev) => [...prev, { sender: "user", text }]);
-    setLoading(true);
-    try {
-      const response = await fetch("/api/assistant", {
-        method: "POST",
-        headers: sessionHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify({ symptoms: text, aiConsent }),
-      });
-      const data = await response.json();
-      setMessages((prev) => [
-        ...prev,
-        {
-          sender: "bot",
-          text: [data.reply || "Je vous invite à consulter un médecin pour une évaluation clinique complète.", data.notice].filter(Boolean).join("\n\n"),
-          assessment: data.assessment,
-        },
-      ]);
-    } catch {
-      setMessages((prev) => [
-        ...prev,
-        { sender: "bot", text: "Impossible de joindre le service d'orientation pour le moment. Consultez un praticien." },
-      ]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div>
-      <PageHeading eyebrow="ORIENTATION CLINIQUE" title="Assistant de santé" subtitle="Évaluez vos symptômes et obtenez des conseils d'orientation sécurisés." />
-      <div className="assistant-layout">
-        <div className="card assistant-chat-card">
-          <div className="chat-messages">
-            {messages.map((m, i) => (
-              <div className={`chat-bubble ${m.sender}`} key={i}>
-                <p>{m.text}</p>
-                {m.assessment?.level === "urgence" && (
-                  <div className="alert-urgent">
-                    <AlertCircle size={16} />
-                    <span>Urgence détectée : consultez sans délai un service d’urgences.</span>
-                  </div>
-                )}
-              </div>
-            ))}
-            {loading && <div className="chat-bubble bot"><span className="typing-dots">Analyse en cours...</span></div>}
-          </div>
-          <label className="assistant-consent">
-            <input type="checkbox" checked={aiConsent} onChange={(event) => setAiConsent(event.target.checked)} />
-            <span>J’accepte que Google AI Studio (Gemini), si configuré, analyse mon texte pour affiner l’orientation. Ce texte sera transmis à Google. Sans cet accord ou si Gemini n’est pas configuré, l’analyse reste locale ; évitez d’inclure des informations identifiantes.</span>
-          </label>
-          <form className="chat-input-row" onSubmit={send}>
-            <input
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Décrivez ce que vous ressentez (fièvre, douleurs, toux...)"
-              disabled={loading}
-            />
-            <button className="btn btn-primary" disabled={loading || !input.trim()}>
-              <Send size={16} />
-            </button>
-          </form>
-        </div>
-
-        <div className="assistant-side">
-          <div className="card card-pad">
-            <SectionHeading title="Avertissement médical" subtitle="Outil d’aide à la décision" />
-            <p className="setting-note">Cet assistant ne fournit pas de diagnostic médical et ne remplace pas une consultation avec un médecin qualifié.</p>
-            <button className="btn btn-primary btn-full" onClick={() => go("appointments")}>
-              <CalendarDays size={16} /> Prendre un rendez-vous
-            </button>
-            <button className="btn btn-danger btn-full" style={{ marginTop: 10 }} onClick={openEmergency}>
-              <HeartPulse size={16} /> Numéros d’urgence (112)
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* 12. Notifications                                                  */
-/* ------------------------------------------------------------------ */
-
-function PatientNotifications({ data, act }: ScreenProps) {
-  const items = [...data.notifications].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-
-  return (
-    <div>
-      <PageHeading
-        eyebrow="MON ESPACE PATIENT"
-        title="Notifications"
-        subtitle="Vos rappels, confirmations de rendez-vous et actualités de santé."
-        action={
-          items.some((item) => !item.isRead) && (
-            <button className="btn btn-outline" onClick={() => act("markAllNotifications").catch(() => { })}>
-              <Check size={17} /> Tout marquer comme lu
-            </button>
-          )
-        }
-      />
-      <section className="card card-pad">
-        <SectionHeading title="Toutes mes notifications" subtitle={`${items.filter((item) => !item.isRead).length} non lue(s)`} />
-        {items.length ? (
-          items.map((item) => (
-            <button
-              className={`notification-row ${!item.isRead ? "unread" : ""}`}
-              key={item.id}
-              onClick={() => {
-                if (!item.isRead) act("markNotification", { id: item.id }).catch(() => { });
-              }}
-            >
-              <div className={`list-icon ${item.category === "rendez-vous" ? "blue" : item.category === "securite" ? "orange" : "mint"}`}>
-                {item.category === "rendez-vous" ? <CalendarDays size={18} /> : item.category === "securite" ? <ShieldCheck size={18} /> : <Bell size={18} />}
-              </div>
-              <div>
-                <strong>{item.title}</strong>
-                <p>{item.message}</p>
-                <span>{shortDate(item.createdAt)} · {hour(item.createdAt)}</span>
-              </div>
-              {!item.isRead && <i className="notification-dot" />}
-            </button>
-          ))
-        ) : (
-          <EmptyState icon={Bell} title="Tout est à jour" description="Vos prochaines alertes et rappels s'afficheront ici." />
         )}
       </section>
     </div>

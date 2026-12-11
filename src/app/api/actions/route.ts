@@ -305,6 +305,93 @@ export async function POST(request: Request) {
       return Response.json({ message: "Votre don de sang est planifié. Merci pour votre engagement !" });
     }
 
+    if (action === "cancelDonation") {
+      if (role !== "patient") return fail("Action réservée aux patients.", 403);
+      const donationId = asNumber(body.id);
+      if (!Number.isInteger(donationId) || donationId < 1) return fail("Don invalide.");
+      const [donation] = await db.select().from(bloodDonations)
+        .where(and(eq(bloodDonations.id, donationId), eq(bloodDonations.patientId, user.id)))
+        .limit(1);
+      if (!donation || donation.status !== "planifié") return fail("Seul un don planifié peut être annulé.");
+      await db.update(bloodDonations).set({ status: "annulé" }).where(eq(bloodDonations.id, donation.id));
+      await writeAudit(user.id, "Annulation de don", `Don #${donation.id}`);
+      return Response.json({ message: "Votre don planifié a été annulé." });
+    }
+
+    if (action === "updateDonationStatus") {
+      if (role !== "hospital" || !user.hospitalId) return fail("Accès réservé aux établissements.", 403);
+      const donationId = asNumber(body.id);
+      const status = asText(body.status);
+      const creditStock = body.creditStock === true;
+      if (!Number.isInteger(donationId) || donationId < 1 || !["effectué", "annulé"].includes(status)) {
+        return fail("Don ou statut invalide.");
+      }
+      const [donation] = await db.select().from(bloodDonations)
+        .where(and(eq(bloodDonations.id, donationId), eq(bloodDonations.hospitalId, user.hospitalId)))
+        .limit(1);
+      if (!donation || donation.status !== "planifié") {
+        return fail("Ce don est introuvable ou déjà clôturé.", 404);
+      }
+      const [donor] = await db.select({ id: users.id, fullName: users.fullName, bloodGroup: users.bloodGroup })
+        .from(users).where(eq(users.id, donation.patientId)).limit(1);
+      let creditedGroup: string | null = null;
+      await db.transaction(async (tx) => {
+        await tx.update(bloodDonations).set({ status }).where(eq(bloodDonations.id, donation.id));
+        if (status === "effectué" && creditStock && donor?.bloodGroup) {
+          const [stock] = await tx.select().from(bloodStocks)
+            .where(and(eq(bloodStocks.hospitalId, user.hospitalId!), eq(bloodStocks.bloodGroup, donor.bloodGroup)))
+            .limit(1);
+          if (stock) {
+            await tx.update(bloodStocks).set({ units: stock.units + 1, updatedAt: new Date() }).where(eq(bloodStocks.id, stock.id));
+            creditedGroup = donor.bloodGroup;
+          }
+        }
+        await tx.insert(notifications).values({
+          userId: donation.patientId,
+          title: status === "effectué" ? "Don de sang enregistré" : "Don de sang annulé",
+          message: status === "effectué"
+            ? "Merci ! Votre don de sang a été enregistré comme effectué par l’établissement."
+            : "Votre rendez-vous de don de sang a été marqué comme annulé par l’établissement.",
+          category: "don",
+        });
+        await tx.insert(auditLogs).values({
+          userId: user.id,
+          action: status === "effectué" ? "Don de sang effectué" : "Don de sang annulé",
+          resource: `Don #${donation.id}`,
+          details: creditedGroup ? `Stock ${creditedGroup} +1 poche` : undefined,
+        });
+      });
+      after(() => sendUserPush([donation.patientId]));
+      return Response.json({
+        message: status === "effectué"
+          ? creditedGroup ? `Don enregistré comme effectué (+1 poche ${creditedGroup} ajoutée au stock).` : "Don enregistré comme effectué."
+          : "Don annulé.",
+      });
+    }
+
+    if (action === "addSelfRecord") {
+      if (role !== "patient") return fail("Action réservée au patient.", 403);
+      const category = asText(body.category);
+      const title = asText(body.title);
+      const description = asText(body.description);
+      const details = asText(body.details);
+      if (!["auto-suivi", "allergie", "vaccin", "analyse"].includes(category)) return fail("Catégorie invalide.");
+      if (title.length < 3 || title.length > 180) return fail("Indiquez un intitulé de 3 à 180 caractères.");
+      if (description.length < 2 || description.length > 2000) return fail("Indiquez une valeur ou observation (2 à 2 000 caractères).");
+      if (details.length > 1000) return fail("Les précisions ne doivent pas dépasser 1 000 caractères.");
+      const [created] = await db.insert(medicalRecords).values({
+        patientId: user.id,
+        doctorId: null,
+        hospitalId: null,
+        category,
+        title,
+        description,
+        details: details || "Saisie personnelle du patient",
+      }).returning();
+      await writeAudit(user.id, "Ajout d’information de santé personnelle", title, category);
+      return Response.json({ message: "Information ajoutée à votre dossier médical.", record: created });
+    }
+
     if (action === "markNotification" || action === "markAllNotifications") {
       if (action === "markAllNotifications") await db.update(notifications).set({ isRead: true }).where(eq(notifications.userId, user.id));
       else await db.update(notifications).set({ isRead: true }).where(and(eq(notifications.id, asNumber(body.id)), eq(notifications.userId, user.id)));
@@ -349,7 +436,13 @@ export async function POST(request: Request) {
       const medications: Medication[] = Array.isArray(body.medications) ? body.medications.slice(0, 12).map((item) => { const med = item as Record<string, unknown>; return { name: asText(med.name), dosage: asText(med.dosage), frequency: asText(med.frequency), duration: asText(med.duration) }; }).filter((item) => item.name) : [];
       const warnings = checkInteractions(medications);
       if (warnings.length && body.acknowledgeInteractions !== true) return Response.json({ error: "Vérifiez les interactions avant de valider.", warnings }, { status: 400 });
-      const vitals = [asText(body.bloodPressure) && `Tension : ${asText(body.bloodPressure)}`, asText(body.heartRate) && `Pouls : ${asText(body.heartRate)} bpm`, asText(body.temperature) && `Température : ${asText(body.temperature)} °C`].filter(Boolean).join(" · ");
+      const vitals = [
+        asText(body.bloodPressure) && `Tension : ${asText(body.bloodPressure)}`,
+        asText(body.heartRate) && `Pouls : ${asText(body.heartRate)} bpm`,
+        asText(body.temperature) && `Température : ${asText(body.temperature)} °C`,
+        asText(body.weightKg) && `Poids : ${asText(body.weightKg)} kg`,
+        asText(body.heightCm) && `Taille : ${asText(body.heightCm)} cm`,
+      ].filter(Boolean).join(" · ");
       await db.insert(medicalRecords).values({ patientId, doctorId: doctor.id, hospitalId: doctor.hospitalId, category: "consultation", title: `Consultation · ${reason.slice(0, 120)}`, description: diagnosis, details: [vitals, asText(body.notes)].filter(Boolean).join("\n") });
       if (medications.length) await db.insert(prescriptions).values({ patientId, doctorId: doctor.id, hospitalId: doctor.hospitalId, diagnosis, medications, notes: asText(body.notes) });
       const appointmentId = asNumber(body.appointmentId);
@@ -426,10 +519,28 @@ export async function POST(request: Request) {
       }
       const [order] = await db.select().from(purchaseOrders).where(and(eq(purchaseOrders.id, asNumber(body.id)), eq(purchaseOrders.hospitalId, user.hospitalId))).limit(1);
       const status = asText(body.status);
-      if (!order || !["commandé", "en livraison", "reçu"].includes(status)) return fail("Commande ou statut invalide.");
-      await db.update(purchaseOrders).set({ status }).where(eq(purchaseOrders.id, order.id));
-      await writeAudit(user.id, "Suivi de commande", `Commande #${order.id}`, status);
-      return Response.json({ message: "Commande mise à jour." });
+      if (!order || !["commandé", "en livraison", "reçu", "annulé"].includes(status)) return fail("Commande ou statut invalide.");
+      const restockItemId = asNumber(body.restockItemId);
+      let restockedName: string | null = null;
+      await db.transaction(async (tx) => {
+        await tx.update(purchaseOrders).set({ status }).where(eq(purchaseOrders.id, order.id));
+        if (status === "reçu" && order.status !== "reçu" && Number.isInteger(restockItemId) && restockItemId > 0) {
+          const [stock] = await tx.select().from(stockItems)
+            .where(and(eq(stockItems.id, restockItemId), eq(stockItems.hospitalId, user.hospitalId!)))
+            .limit(1);
+          if (stock) {
+            await tx.update(stockItems).set({ quantity: stock.quantity + order.quantity }).where(eq(stockItems.id, stock.id));
+            restockedName = stock.name;
+          }
+        }
+        await tx.insert(auditLogs).values({
+          userId: user.id,
+          action: "Suivi de commande",
+          resource: `Commande #${order.id}`,
+          details: restockedName ? `${status} · +${order.quantity} sur ${restockedName}` : status,
+        });
+      });
+      return Response.json({ message: restockedName ? `Commande marquée reçue et stock « ${restockedName} » réapprovisionné (+${order.quantity}).` : "Commande mise à jour." });
     }
 
     if (action === "updateBloodStock") {
@@ -1015,11 +1126,29 @@ export async function POST(request: Request) {
 
     if (action === "reviewPrivacyRequest") {
       if (role !== "admin") return fail("Accès réservé à l'administration.", 403);
+      const nextStatus = asText(body.status) || "en cours";
+      if (!["en cours", "traité", "refusé"].includes(nextStatus)) return fail("Statut de demande invalide.");
       const [item] = await db.select().from(privacyRequests).where(eq(privacyRequests.id, asNumber(body.id))).limit(1);
-      if (!item || item.status !== "en attente") return fail("Demande déjà prise en charge.");
-      await db.update(privacyRequests).set({ status: "en cours", reviewedAt: new Date() }).where(eq(privacyRequests.id, item.id));
-      await writeAudit(user.id, "Prise en charge d'un droit", `Demande #${item.id}`, item.type);
-      return Response.json({ message: "Demande prise en charge. Le traitement et la réponse au patient restent à effectuer." });
+      if (!item) return fail("Demande introuvable.", 404);
+      if (item.status === "traité" || item.status === "refusé") return fail("Demande déjà clôturée.");
+      if (nextStatus === "en cours" && item.status !== "en attente") return fail("Demande déjà prise en charge.");
+      await db.update(privacyRequests).set({ status: nextStatus, reviewedAt: new Date() }).where(eq(privacyRequests.id, item.id));
+      await createNotifications({
+        userId: item.patientId,
+        title: nextStatus === "traité" ? "Demande de confidentialité traitée" : nextStatus === "refusé" ? "Demande de confidentialité refusée" : "Demande de confidentialité prise en charge",
+        message: nextStatus === "traité"
+          ? `Votre demande (${item.type}) a été traitée par l’équipe de protection des données.`
+          : nextStatus === "refusé"
+            ? `Votre demande (${item.type}) n’a pas pu être acceptée en l’état (obligations légales ou vérification requise).`
+            : `Votre demande (${item.type}) est en cours d’examen par l’équipe de protection des données.`,
+        category: "securite",
+      });
+      await writeAudit(user.id, nextStatus === "en cours" ? "Prise en charge d'un droit" : `Demande de droit : ${nextStatus}`, `Demande #${item.id}`, item.type);
+      return Response.json({
+        message: nextStatus === "en cours"
+          ? "Demande prise en charge. Le traitement et la réponse au patient restent à finaliser."
+          : `Demande marquée « ${nextStatus} » et patient notifié.`,
+      });
     }
 
     if (action === "updateSetting") {

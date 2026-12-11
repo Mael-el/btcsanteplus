@@ -5,8 +5,8 @@ import type { MedicalRecord } from "@/lib/types";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Activity, AlertCircle, ArrowRight, BadgeCheck, CalendarCheck2, CalendarDays, Camera, Check, CheckCircle2, ChevronRight, ClipboardList, Clock3, Download, FileText, HeartPulse, Info, MapPin, MoreHorizontal, Pill, Plus, ScanLine, Search, ShieldCheck, Sparkles, Stethoscope, Upload, UserRound, Users, X } from "lucide-react";
-import { checkInteractions, clinicalSuggestions } from "@/lib/clinical";
-import { AuditTimeline, Avatar, DateTile, EditRecordModal, EmptyState, MetricCard, Modal, PageHeading, PatientDetailModal, SearchField, SectionHeading, StatusBadge, hour, longDate, money, relativeDay, shortDate, type ScreenProps } from "@/components/shared";
+import { checkInteractions, clinicalSuggestions, analyzeVitals } from "@/lib/clinical";
+import { Avatar, DateTile, EditRecordModal, EmptyState, MetricCard, Modal, PageHeading, PatientDetailModal, SearchField, SectionHeading, StatusBadge, hour, longDate, money, relativeDay, shortDate, type ScreenProps } from "@/components/shared";
 import { IdentitySearch } from "@/components/identity-search";
 import { DoctorWorkspaceHome } from "@/components/care-workspace-home";
 import type { Medication } from "@/lib/types";
@@ -17,7 +17,6 @@ export function DoctorPage({ page, ...props }: ScreenProps & { page: string }) {
   if (page === "consultations") return <DoctorConsultations {...props} />;
   if (page === "agenda") return <DoctorAgenda {...props} />;
   if (page === "prescriptions") return <DoctorPrescriptions {...props} />;
-  if (page === "audit") return <DoctorAudit {...props} />;
   if (page === "settings") return <DoctorSettings {...props} />;
   return <DoctorWorkspaceHome {...props} />;
 }
@@ -81,6 +80,8 @@ function DoctorConsultations(props: ScreenProps) {
   const [bloodPressure, setBloodPressure] = useState("");
   const [heartRate, setHeartRate] = useState("");
   const [temperature, setTemperature] = useState("");
+  const [weightKg, setWeightKg] = useState("");
+  const [heightCm, setHeightCm] = useState("");
   const [diagnosis, setDiagnosis] = useState("");
   const [notes, setNotes] = useState("");
   const [medications, setMedications] = useState<Medication[]>([]);
@@ -91,6 +92,7 @@ function DoctorConsultations(props: ScreenProps) {
   if (selectedPatientId !== prevSelectedPatientId) { setPrevSelectedPatientId(selectedPatientId); if (selectedPatientId) setPatientId(String(selectedPatientId)); }
   const warnings = checkInteractions(medications);
   const suggestions = clinicalSuggestions(`${reason} ${diagnosis}`);
+  const vitalsAnalysis = analyzeVitals({ bloodPressure, heartRate, temperature, weightKg, heightCm });
   const patientAppointments = data.appointments.filter((item) => item.patientId === Number(patientId) && item.status === "confirmé");
   const serverNow = new Date(data.serverTime);
   const consentedIds = new Set(data.users.filter((user) => user.role === "patient").map((user) => user.id));
@@ -103,31 +105,200 @@ function DoctorConsultations(props: ScreenProps) {
     if (value === "hypertension") { setReason("Suivi de la tension artérielle"); setDiagnosis("Suivi d'une hypertension artérielle"); setMedications([{ name: "Amlodipine", dosage: "5 mg", frequency: "1 comprimé le matin", duration: "30 jours" }]); }
     if (value === "bilan") { setReason("Bilan de santé général"); setDiagnosis("Bilan de santé préventif"); setMedications([]); }
     if (value === "douleur") { setReason("Douleurs légères"); setDiagnosis("Évaluation de la douleur"); setMedications([{ name: "Paracétamol", dosage: "500 mg", frequency: "1 comprimé si besoin", duration: "5 jours" }]); }
+    if (value === "palu") { setReason("Fièvre et céphalées"); setDiagnosis("Suspicion de syndrome fébrile / paludisme à confirmer par TDR"); setMedications([{ name: "Paracétamol", dosage: "1000 mg", frequency: "1 comprimé toutes les 8h si fièvre", duration: "3 jours" }]); }
   };
-  const submit = async (event: FormEvent) => { event.preventDefault(); setSaving(true); try { await act("saveConsultation", { patientId: Number(patientId), appointmentId: Number(appointmentId), reason, bloodPressure, heartRate, temperature, diagnosis, notes, medications, acknowledgeInteractions }); setReason(""); setDiagnosis(""); setNotes(""); setBloodPressure(""); setHeartRate(""); setTemperature(""); setMedications([]); setAppointmentId(""); } catch {} finally { setSaving(false); } };
-  return <div><PageHeading eyebrow="SOINS & SUIVI" title="Nouvelle consultation" subtitle="Complétez le compte rendu et transmettez instantanément l’ordonnance au patient." action={<button className="btn btn-outline" onClick={() => setUpload(true)}><Upload size={17} />Ajouter un examen</button>} /><div className="consultation-layout"><form className="consultation-main" onSubmit={submit}><section className="card card-pad"><div className="form-section-title"><span>01</span><div><h2>Patient & motif</h2><p>Identifiez le patient et le contexte de la visite.</p></div></div>{quickConfirmed.length > 0 && <div className="quick-pick-row"><span className="quick-pick-label">Sélection rapide (RDV à venir) :</span><div className="quick-pick-chips">{quickConfirmed.map((item) => { const p = data.users.find((u) => u.id === item.patientId); const active = Number(patientId) === item.patientId && Number(appointmentId) === item.id; return <button type="button" key={item.id} className={`quick-pick-chip ${active ? "active" : ""}`} onClick={() => { setPatientId(String(item.patientId)); setAppointmentId(String(item.id)); if (!reason && item.reason) setReason(item.reason); }}>{p?.fullName || "Patient"} · {hour(item.scheduledAt)}</button>; })}</div></div>}<div className="form-grid"><label className="field"><span>Patient *</span><select value={patientId} onChange={(event) => { setPatientId(event.target.value); setAppointmentId(""); }} required><option value="">Sélectionner un patient</option>{data.users.filter((user) => user.role === "patient").map((patient) => <option key={patient.id} value={patient.id}>{patient.fullName} · {patient.npi}</option>)}</select></label><label className="field"><span>Rendez-vous associé</span><select value={appointmentId} onChange={(event) => setAppointmentId(event.target.value)}><option value="">Sans rendez-vous</option>{patientAppointments.map((appointment) => <option key={appointment.id} value={appointment.id}>{shortDate(appointment.scheduledAt)} · {hour(appointment.scheduledAt)}</option>)}</select></label></div><label className="field"><span>Motif de consultation *</span><input value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Ex. Suivi cardiologique, bilan général..." required /></label></section><section className="card card-pad"><div className="form-section-title"><span>02</span><div><h2>Signes vitaux & diagnostic</h2><p>Consignez les observations de la consultation.</p></div></div><div className="form-grid three"><label className="field"><span>Tension artérielle</span><div className="input-suffix"><input value={bloodPressure} onChange={(event) => setBloodPressure(event.target.value)} placeholder="12/8" /><span>mmHg</span></div></label><label className="field"><span>Fréquence cardiaque</span><div className="input-suffix"><input value={heartRate} onChange={(event) => setHeartRate(event.target.value)} placeholder="72" type="number" min="0" /><span>bpm</span></div></label><label className="field"><span>Température</span><div className="input-suffix"><input value={temperature} onChange={(event) => setTemperature(event.target.value)} placeholder="37.0" type="number" step="0.1" /><span>°C</span></div></label></div><label className="field"><span>Diagnostic / conclusion *</span><textarea value={diagnosis} onChange={(event) => setDiagnosis(event.target.value)} placeholder="Consignez votre évaluation clinique..." rows={3} required /></label><label className="field"><span>Notes complémentaires</span><textarea value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Conseils, suivi recommandé, examens à prévoir..." rows={3} /></label></section><section className="card card-pad"><div className="form-section-title"><span>03</span><div><h2>Prescription numérique</h2><p>Ajoutez les traitements si nécessaire.</p></div></div><div className="prescription-toolbar"><label className="field"><span>Modèle de prescription</span><select defaultValue="" onChange={(event) => { applyTemplate(event.target.value); event.target.value = ""; }}><option value="">Choisir un modèle (optionnel)</option><option value="hypertension">Suivi hypertension</option><option value="bilan">Bilan préventif</option><option value="douleur">Douleurs légères</option></select></label><button type="button" className="btn btn-soft" onClick={() => setMedications([...medications, { name: "", dosage: "", frequency: "", duration: "" }])}><Plus size={16} />Ajouter un médicament</button></div>{medications.map((medication, index) => <div className="medication-form-row" key={index}><div className="medication-number">{index + 1}</div><div className="medication-fields"><input value={medication.name} onChange={(event) => updateMed(index, "name", event.target.value)} placeholder="Nom du médicament" /><input value={medication.dosage} onChange={(event) => updateMed(index, "dosage", event.target.value)} placeholder="Dosage" /><input value={medication.frequency} onChange={(event) => updateMed(index, "frequency", event.target.value)} placeholder="Fréquence" /><input value={medication.duration} onChange={(event) => updateMed(index, "duration", event.target.value)} placeholder="Durée" /></div><button type="button" className="icon-button" onClick={() => setMedications(medications.filter((_, i) => i !== index))} aria-label="Retirer le médicament"><X size={17} /></button></div>)}{!medications.length && <div className="prescription-empty"><Pill size={19} />Aucun traitement ajouté. Une consultation sans ordonnance peut aussi être enregistrée.</div>}{warnings.length > 0 && <div className="interaction-warning"><AlertCircle size={20} /><div><strong>Interaction potentielle détectée</strong>{warnings.map((warning) => <p key={warning}>{warning}</p>)}<label><input type="checkbox" checked={acknowledgeInteractions} onChange={(event) => setAcknowledgeInteractions(event.target.checked)} />J’ai vérifié ces interactions et je confirme ma décision clinique.</label></div></div>}</section><div className="consultation-submit"><div><ShieldCheck size={18} /><span>Le dossier et l’ordonnance seront envoyés au patient immédiatement.</span></div><button className="btn btn-primary" disabled={saving || (warnings.length > 0 && !acknowledgeInteractions)}>{saving ? "Enregistrement..." : "Enregistrer la consultation"}<ArrowRight size={17} /></button></div></form><aside className="consultation-side"><div className="assistant-clinical-card" data-rise="right"><div className="assistant-clinical-top"><Sparkles size={20} /><span>ASSISTANT CLINIQUE</span></div><h3>Points de vigilance</h3><p>Suggestions indicatives à vérifier avec votre examen clinique.</p><ul>{suggestions.map((item) => <li key={item}><CheckCircle2 size={16} />{item}</li>)}</ul><div className="clinical-disclaimer"><Info size={15} />Ne remplace jamais votre jugement médical.</div></div><div className="card card-pad consultation-tip"><div className="list-icon blue"><FileText size={19} /></div><h3>Dossier à jour en 1 minute</h3><p>Une fois enregistrés, le compte rendu et l’ordonnance apparaissent immédiatement dans l’espace patient.</p></div></aside></div><UploadModal open={upload} onClose={() => setUpload(false)} data={data} refresh={props.refresh} toast={props.toast} /></div>;
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      await act("saveConsultation", {
+        patientId: Number(patientId),
+        appointmentId: Number(appointmentId),
+        reason,
+        bloodPressure,
+        heartRate,
+        temperature,
+        weightKg,
+        heightCm,
+        diagnosis,
+        notes,
+        medications,
+        acknowledgeInteractions,
+      });
+      setReason(""); setDiagnosis(""); setNotes(""); setBloodPressure(""); setHeartRate(""); setTemperature(""); setWeightKg(""); setHeightCm(""); setMedications([]); setAppointmentId("");
+    } catch {} finally { setSaving(false); }
+  };
+  return <div>
+    <PageHeading eyebrow="SOINS & SUIVI" title="Nouvelle consultation" subtitle="Complétez le compte rendu et transmettez instantanément l’ordonnance au patient." action={<button className="btn btn-outline" onClick={() => setUpload(true)}><Upload size={17} />Ajouter un examen</button>} />
+    <div className="consultation-layout">
+      <form className="consultation-main" onSubmit={submit}>
+        <section className="card card-pad">
+          <div className="form-section-title"><span>01</span><div><h2>Patient & motif</h2><p>Identifiez le patient et le contexte de la visite.</p></div></div>
+          {quickConfirmed.length > 0 && <div className="quick-pick-row"><span className="quick-pick-label">Sélection rapide (RDV à venir) :</span><div className="quick-pick-chips">{quickConfirmed.map((item) => { const p = data.users.find((u) => u.id === item.patientId); const active = Number(patientId) === item.patientId && Number(appointmentId) === item.id; return <button type="button" key={item.id} className={`quick-pick-chip ${active ? "active" : ""}`} onClick={() => { setPatientId(String(item.patientId)); setAppointmentId(String(item.id)); if (!reason && item.reason) setReason(item.reason); }}>{p?.fullName || "Patient"} · {hour(item.scheduledAt)}</button>; })}</div></div>}
+          <div className="form-grid">
+            <label className="field"><span>Patient *</span><select value={patientId} onChange={(event) => { setPatientId(event.target.value); setAppointmentId(""); }} required><option value="">Sélectionner un patient</option>{data.users.filter((user) => user.role === "patient").map((patient) => <option key={patient.id} value={patient.id}>{patient.fullName} · {patient.npi}</option>)}</select></label>
+            <label className="field"><span>Rendez-vous associé</span><select value={appointmentId} onChange={(event) => setAppointmentId(event.target.value)}><option value="">Sans rendez-vous</option>{patientAppointments.map((appointment) => <option key={appointment.id} value={appointment.id}>{shortDate(appointment.scheduledAt)} · {hour(appointment.scheduledAt)}</option>)}</select></label>
+          </div>
+          <label className="field"><span>Motif de consultation *</span><input value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Ex. Suivi cardiologique, bilan général..." required /></label>
+        </section>
+
+        <section className="card card-pad">
+          <div className="form-section-title"><span>02</span><div><h2>Signes vitaux & diagnostic</h2><p>Consignez les constantes et l’évaluation clinique.</p></div></div>
+          <div className="form-grid three">
+            <label className="field"><span>Tension artérielle</span><div className="input-suffix"><input value={bloodPressure} onChange={(event) => setBloodPressure(event.target.value)} placeholder="120/80" /><span>mmHg</span></div></label>
+            <label className="field"><span>Fréquence cardiaque</span><div className="input-suffix"><input value={heartRate} onChange={(event) => setHeartRate(event.target.value)} placeholder="72" type="number" min="0" /><span>bpm</span></div></label>
+            <label className="field"><span>Température</span><div className="input-suffix"><input value={temperature} onChange={(event) => setTemperature(event.target.value)} placeholder="37.0" type="number" step="0.1" /><span>°C</span></div></label>
+          </div>
+          <div className="form-grid" style={{ marginTop: 12 }}>
+            <label className="field"><span>Poids</span><div className="input-suffix"><input value={weightKg} onChange={(event) => setWeightKg(event.target.value)} placeholder="70" type="number" step="0.1" min="1" max="400" /><span>kg</span></div></label>
+            <label className="field"><span>Taille</span><div className="input-suffix"><input value={heightCm} onChange={(event) => setHeightCm(event.target.value)} placeholder="172" type="number" min="30" max="250" /><span>cm</span></div></label>
+          </div>
+          {(vitalsAnalysis.bmi !== null || vitalsAnalysis.alerts.length > 0) && (
+            <div className="vital-summary-box" style={{ marginTop: 12 }}>
+              {vitalsAnalysis.bmi !== null && (
+                <div className="vital-bmi-pill">
+                  <span>IMC calculé :</span> <strong>{vitalsAnalysis.bmi} kg/m²</strong> · {vitalsAnalysis.bmiLabel}
+                </div>
+              )}
+              {vitalsAnalysis.alerts.map((alert) => (
+                <div key={alert} className="vital-alert warn">
+                  <AlertCircle size={15} /> <span>{alert}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          <label className="field" style={{ marginTop: 14 }}><span>Diagnostic / conclusion *</span><textarea value={diagnosis} onChange={(event) => setDiagnosis(event.target.value)} placeholder="Consignez votre évaluation clinique..." rows={3} required /></label>
+          <label className="field"><span>Notes complémentaires</span><textarea value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Conseils, suivi recommandé, examens à prévoir..." rows={3} /></label>
+        </section>
+
+        <section className="card card-pad">
+          <div className="form-section-title"><span>03</span><div><h2>Prescription numérique</h2><p>Ajoutez les traitements si nécessaire.</p></div></div>
+          <div className="prescription-toolbar">
+            <label className="field"><span>Modèle de prescription</span><select defaultValue="" onChange={(event) => { applyTemplate(event.target.value); event.target.value = ""; }}><option value="">Choisir un modèle (optionnel)</option><option value="hypertension">Suivi hypertension</option><option value="bilan">Bilan préventif</option><option value="douleur">Douleurs légères</option><option value="palu">Syndrome fébrile (orientation)</option></select></label>
+            <button type="button" className="btn btn-soft" onClick={() => setMedications([...medications, { name: "", dosage: "", frequency: "", duration: "" }])}><Plus size={16} />Ajouter un médicament</button>
+          </div>
+          {medications.map((medication, index) => <div className="medication-form-row" key={index}><div className="medication-number">{index + 1}</div><div className="medication-fields"><input value={medication.name} onChange={(event) => updateMed(index, "name", event.target.value)} placeholder="Nom du médicament" /><input value={medication.dosage} onChange={(event) => updateMed(index, "dosage", event.target.value)} placeholder="Dosage" /><input value={medication.frequency} onChange={(event) => updateMed(index, "frequency", event.target.value)} placeholder="Fréquence" /><input value={medication.duration} onChange={(event) => updateMed(index, "duration", event.target.value)} placeholder="Durée" /></div><button type="button" className="icon-button" onClick={() => setMedications(medications.filter((_, i) => i !== index))} aria-label="Retirer le médicament"><X size={17} /></button></div>)}
+          {!medications.length && <div className="prescription-empty"><Pill size={19} />Aucun traitement ajouté. Une consultation sans ordonnance peut aussi être enregistrée.</div>}
+          {warnings.length > 0 && <div className="interaction-warning"><AlertCircle size={20} /><div><strong>Interaction potentielle détectée</strong>{warnings.map((warning) => <p key={warning}>{warning}</p>)}<label><input type="checkbox" checked={acknowledgeInteractions} onChange={(event) => setAcknowledgeInteractions(event.target.checked)} />J’ai vérifié ces interactions et je confirme ma décision clinique.</label></div></div>}
+        </section>
+
+        <div className="consultation-submit">
+          <div><ShieldCheck size={18} /><span>Le dossier et l’ordonnance seront envoyés au patient immédiatement.</span></div>
+          <button className="btn btn-primary" disabled={saving || (warnings.length > 0 && !acknowledgeInteractions)}>{saving ? "Enregistrement..." : "Enregistrer la consultation"}<ArrowRight size={17} /></button>
+        </div>
+      </form>
+      <aside className="consultation-side">
+        <div className="assistant-clinical-card" data-rise="right">
+          <div className="assistant-clinical-top"><Sparkles size={20} /><span>ASSISTANT CLINIQUE</span></div>
+          <h3>Points de vigilance</h3>
+          <p>Suggestions indicatives à vérifier avec votre examen clinique.</p>
+          <ul>{suggestions.map((item) => <li key={item}><CheckCircle2 size={16} />{item}</li>)}</ul>
+          <div className="clinical-disclaimer"><Info size={15} />Ne remplace jamais votre jugement médical.</div>
+        </div>
+        <div className="card card-pad consultation-tip">
+          <div className="list-icon blue"><FileText size={19} /></div>
+          <h3>Dossier à jour en 1 minute</h3>
+          <p>Une fois enregistrés, le compte rendu et l’ordonnance apparaissent immédiatement dans l’espace patient.</p>
+        </div>
+      </aside>
+    </div>
+    <UploadModal open={upload} onClose={() => setUpload(false)} data={data} refresh={props.refresh} toast={props.toast} />
+  </div>;
 }
 
 function DoctorAgenda({ data, act, go, setSelectedPatientId, toast }: ScreenProps) {
-  const [tab, setTab] = useState("avenir");
+  const [tab, setTab] = useState<"avenir" | "aujourdhui" | "termine" | "annule" | "tous">("avenir");
+  const [query, setQuery] = useState("");
   const [detailId, setDetailId] = useState<number | null>(null);
   const [editingRecord, setEditingRecord] = useState<MedicalRecord | null>(null);
+  const [busyId, setBusyId] = useState<number | null>(null);
   const serverNow = new Date(data.serverTime);
   const todayStr = serverNow.toDateString();
   const todayAppointments = data.appointments.filter((item) => item.status === "confirmé" && new Date(item.scheduledAt).toDateString() === todayStr);
   const upcomingAppointments = data.appointments.filter((item) => item.status === "confirmé" && new Date(item.scheduledAt).getTime() >= serverNow.getTime());
   const appointments = [...data.appointments]
-    .filter((item) => tab === "tous" || (tab === "aujourdhui" ? new Date(item.scheduledAt).toDateString() === todayStr : item.status === "confirmé" && new Date(item.scheduledAt).getTime() >= serverNow.getTime()))
+    .filter((item) => {
+      if (tab === "aujourdhui") return new Date(item.scheduledAt).toDateString() === todayStr;
+      if (tab === "avenir") return item.status === "confirmé" && new Date(item.scheduledAt).getTime() >= serverNow.getTime();
+      if (tab === "termine") return item.status === "terminé";
+      if (tab === "annule") return item.status === "annulé";
+      return true;
+    })
+    .filter((item) => {
+      if (!query.trim()) return true;
+      const patient = data.users.find((u) => u.id === item.patientId);
+      return `${patient?.fullName || ""} ${patient?.npi || ""} ${item.reason || ""}`.toLowerCase().includes(query.toLowerCase());
+    })
     .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
-  return <div><PageHeading eyebrow="ORGANISATION" title="Mon agenda" subtitle="Organisez vos consultations et accédez aux dossiers autorisés." action={<button className="btn btn-primary" onClick={() => go("consultations")}><Plus size={17} />Nouvelle consultation</button>} /><div className="metrics-grid three"><MetricCard icon={CalendarDays} label="Aujourd’hui" value={todayAppointments.length} sub="Confirmés aujourd’hui" tone="blue" /><MetricCard icon={CalendarCheck2} label="À venir" value={upcomingAppointments.length} sub="Consultations confirmées" tone="mint" /><MetricCard icon={CheckCircle2} label="Terminés" value={data.appointments.filter((item) => item.status === "terminé").length} sub="Consultations clôturées" tone="purple" /></div><section className="card card-pad"><SectionHeading title="Planning des consultations" subtitle="Vos rendez-vous au même endroit" /><div className="tabs">{[["avenir", "À venir"], ["aujourdhui", "Aujourd'hui"], ["tous", "Tout l'agenda"]].map(([key, label]) => <button key={key} className={tab === key ? "active" : ""} onClick={() => setTab(key)}>{label}</button>)}</div>{appointments.length ? appointments.map((appointment) => { const patient = data.users.find((user) => user.id === appointment.patientId); return <div className="agenda-row" key={appointment.id}><div className="agenda-hour"><strong>{hour(appointment.scheduledAt)}</strong><span>{shortDate(appointment.scheduledAt)}</span></div><Avatar name={patient?.fullName || "Patient"} size={43} /><div className="agenda-person"><strong>{patient?.fullName || "Consentement patient requis"}</strong><span>{patient ? `${appointment.reason || "Consultation"} · ${patient.npi || "—"}` : "Vérifiez le NPI pour consulter ce dossier"}</span></div><StatusBadge status={appointment.status} /><div className="agenda-actions">{patient ? <><button className="btn btn-outline btn-sm" onClick={() => setDetailId(appointment.patientId)}>Dossier</button>{appointment.status === "confirmé" && <button className="btn btn-primary btn-sm" onClick={() => { setSelectedPatientId(appointment.patientId); go("consultations"); }}>Consulter</button>}</> : <button className="btn btn-outline btn-sm" onClick={() => go("identity")}>Vérifier NPI</button>}</div></div>; }) : <EmptyState icon={CalendarDays} title="Aucun rendez-vous" description="Votre agenda se remplira au fur et à mesure des réservations." />}</section><><PatientDetailModal patientId={detailId} onClose={() => setDetailId(null)} role="doctor" onConsult={(id) => { setSelectedPatientId(id); go("consultations"); }} onEdit={setEditingRecord} /><EditRecordModal record={editingRecord} onClose={() => setEditingRecord(null)} act={act} toast={toast} /></></div>;
+
+  const updateStatus = async (id: number, status: "terminé" | "annulé") => {
+    if (status === "annulé" && !window.confirm("Annuler ce rendez-vous ? Le patient sera immédiatement notifié.")) return;
+    setBusyId(id);
+    try { await act("updateAppointment", { id, status }); } catch {} finally { setBusyId(null); }
+  };
+
+  return <div>
+    <PageHeading eyebrow="ORGANISATION" title="Mon agenda" subtitle="Organisez vos consultations, clôturez les visites et accédez aux dossiers autorisés." action={<button className="btn btn-primary" onClick={() => go("consultations")}><Plus size={17} />Nouvelle consultation</button>} />
+    <div className="metrics-grid three">
+      <MetricCard icon={CalendarDays} label="Aujourd’hui" value={todayAppointments.length} sub="Confirmés aujourd’hui" tone="blue" />
+      <MetricCard icon={CalendarCheck2} label="À venir" value={upcomingAppointments.length} sub="Consultations confirmées" tone="mint" />
+      <MetricCard icon={CheckCircle2} label="Terminés" value={data.appointments.filter((item) => item.status === "terminé").length} sub="Consultations clôturées" tone="purple" />
+    </div>
+    <section className="card card-pad">
+      <div className="section-heading">
+        <div><h2>Planning des consultations</h2><p>Vos rendez-vous au même endroit</p></div>
+        <SearchField value={query} onChange={setQuery} placeholder="Rechercher un patient ou motif..." />
+      </div>
+      <div className="tabs">
+        {([["avenir", "À venir"], ["aujourdhui", "Aujourd'hui"], ["termine", "Terminés"], ["annule", "Annulés"], ["tous", "Tout l'agenda"]] as const).map(([key, label]) => (
+          <button key={key} className={tab === key ? "active" : ""} onClick={() => setTab(key)}>{label}</button>
+        ))}
+      </div>
+      {appointments.length ? appointments.map((appointment) => {
+        const patient = data.users.find((user) => user.id === appointment.patientId);
+        return <div className="agenda-row" key={appointment.id}>
+          <div className="agenda-hour"><strong>{hour(appointment.scheduledAt)}</strong><span>{shortDate(appointment.scheduledAt)}</span></div>
+          <Avatar name={patient?.fullName || "Patient"} size={43} />
+          <div className="agenda-person">
+            <strong>{patient?.fullName || "Consentement patient requis"}</strong>
+            <span>{patient ? `${appointment.reason || "Consultation"} · ${patient.npi || "—"}` : "Vérifiez le NPI pour consulter ce dossier"}</span>
+          </div>
+          <StatusBadge status={appointment.status} />
+          <div className="agenda-actions">
+            {patient ? (
+              <>
+                <button className="btn btn-outline btn-sm" onClick={() => setDetailId(appointment.patientId)}>Dossier</button>
+                {appointment.status === "confirmé" && (
+                  <>
+                    <button className="btn btn-primary btn-sm" onClick={() => { setSelectedPatientId(appointment.patientId); go("consultations"); }}>Consulter</button>
+                    <button className="btn btn-soft btn-sm" disabled={busyId === appointment.id} onClick={() => updateStatus(appointment.id, "terminé")} title="Marquer la consultation terminée">Clôturer</button>
+                    <button className="btn btn-outline btn-sm" disabled={busyId === appointment.id} onClick={() => updateStatus(appointment.id, "annulé")} title="Annuler ce rendez-vous">Annuler</button>
+                  </>
+                )}
+              </>
+            ) : (
+              <>
+                <button className="btn btn-outline btn-sm" onClick={() => go("identity")}>Vérifier NPI</button>
+                {appointment.status === "confirmé" && (
+                  <button className="btn btn-outline btn-sm" disabled={busyId === appointment.id} onClick={() => updateStatus(appointment.id, "annulé")}>Annuler</button>
+                )}
+              </>
+            )}
+          </div>
+        </div>;
+      }) : <EmptyState icon={CalendarDays} title="Aucun rendez-vous" description="Votre agenda se remplira au fur et à mesure des réservations." />}
+    </section>
+    <PatientDetailModal patientId={detailId} onClose={() => setDetailId(null)} role="doctor" onConsult={(id) => { setSelectedPatientId(id); go("consultations"); }} onEdit={setEditingRecord} />
+    <EditRecordModal record={editingRecord} onClose={() => setEditingRecord(null)} act={act} toast={toast} />
+  </div>;
 }
 
 function DoctorPrescriptions({ data }: ScreenProps) {
   const [query, setQuery] = useState("");
-  const scripts = [...data.prescriptions].filter((script) => `${script.diagnosis} ${data.users.find((user) => user.id === script.patientId)?.fullName || ""}`.toLowerCase().includes(query.toLowerCase())).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  return <div><PageHeading eyebrow="PRESCRIPTIONS" title="Mes ordonnances" subtitle="Retrouvez toutes les prescriptions transmises à vos patients." /><div className="card card-pad"><div className="section-heading"><div><h2>Ordonnances numériques</h2><p>{scripts.length} ordonnance{scripts.length > 1 ? "s" : ""} enregistrée{scripts.length > 1 ? "s" : ""}</p></div><SearchField value={query} onChange={setQuery} placeholder="Rechercher une ordonnance..." /></div>{scripts.length ? scripts.map((script) => <div className="prescription-item" key={script.id}><div className="list-icon orange"><Pill size={21} /></div><div><span className="type-tag orange">ORDONNANCE</span><h3>{data.users.find((user) => user.id === script.patientId)?.fullName || "Patient"}</h3><p>{script.diagnosis} · {script.medications.map((med) => med.name).join(", ")}</p><small>{shortDate(script.createdAt)}</small></div><a className="btn btn-outline btn-sm" href={`/api/export?type=prescription&id=${script.id}`}><Download size={16} />PDF</a></div>) : <EmptyState icon={Pill} title="Aucune ordonnance trouvée" />}</div></div>;
+  const scripts = [...data.prescriptions]
+    .filter((script) => `${script.diagnosis} ${script.medications.map((m) => m.name).join(" ")} ${data.users.find((user) => user.id === script.patientId)?.fullName || ""}`.toLowerCase().includes(query.toLowerCase()))
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  return <div><PageHeading eyebrow="PRESCRIPTIONS" title="Mes ordonnances" subtitle="Retrouvez toutes les prescriptions transmises à vos patients." /><div className="card card-pad"><div className="section-heading"><div><h2>Ordonnances numériques</h2><p>{scripts.length} ordonnance{scripts.length > 1 ? "s" : ""} enregistrée{scripts.length > 1 ? "s" : ""}</p></div><SearchField value={query} onChange={setQuery} placeholder="Patient, diagnostic ou médicament..." /></div>{scripts.length ? scripts.map((script) => <div className="prescription-item" key={script.id}><div className="list-icon orange"><Pill size={21} /></div><div><span className="type-tag orange">ORDONNANCE</span><h3>{data.users.find((user) => user.id === script.patientId)?.fullName || "Patient"}</h3><p>{script.diagnosis} · {script.medications.map((med) => `${med.name}${med.dosage ? ` (${med.dosage})` : ""}`).join(", ")}</p><small>{shortDate(script.createdAt)}</small></div><a className="btn btn-outline btn-sm" href={`/api/export?type=prescription&id=${script.id}`}><Download size={16} />PDF</a></div>) : <EmptyState icon={Pill} title="Aucune ordonnance trouvée" />}</div></div>;
 }
-
-function DoctorAudit({ data }: ScreenProps) { return <div><PageHeading eyebrow="SÉCURITÉ" title="Journal d’audit" subtitle="Chaque consultation de dossier et action clinique est enregistrée." /><div className="audit-intro"><ShieldCheck size={24} /><div><strong>Traçabilité de vos actions</strong><p>Ce journal contribue à la protection des données de santé des patients.</p></div></div><section className="card card-pad"><SectionHeading title="Historique des activités" subtitle="Vos actions récentes sur BTCsanté+" /><AuditTimeline logs={data.audit} users={[data.user, ...data.users]} /></section></div>; }
 
 function DoctorSettings({ data }: ScreenProps) { const doctor = data.doctors.find((item) => item.userId === data.user.id); return <div><PageHeading eyebrow="MON COMPTE" title="Paramètres du compte" subtitle="Vos informations professionnelles et la sécurité de votre espace." /><div className="settings-layout"><div className="card card-pad"><SectionHeading title="Profil professionnel" /><div className="settings-avatar-row"><Avatar name={data.user.fullName} size={64} /><div><strong>{data.user.fullName}</strong><span>Médecin · {doctor?.specialty || "Spécialité"}</span></div></div><div className="profile-details"><div><span>Établissement</span><strong>{doctor?.hospitalName || "—"}</strong></div><div><span>Numéro d’ordre</span><strong>{doctor?.licenseNumber || "—"}</strong></div><div><span>Email professionnel</span><strong>{data.user.email}</strong></div><div><span>Téléphone</span><strong>{data.user.phone || "—"}</strong></div></div></div><div className="card card-pad"><SectionHeading title="Sécurité" /><div className="setting-option"><div className="list-icon mint"><ShieldCheck size={20} /></div><div><strong>Double authentification</strong><span>Non proposée par la plateforme</span></div><StatusBadge status="inactif" /></div><p className="setting-note">Votre espace est protégé par un mot de passe personnel, mais aucune authentification multifacteur n’est encore disponible. Chaque accès aux dossiers reste journalisé.</p></div></div></div>; }
