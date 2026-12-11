@@ -147,7 +147,7 @@ function AnimatedStat({ target, suffix = "", label, sub }: { target: number; suf
   }, [target]);
 
   return (
-    <div className={styles.statTile} ref={ref} data-reveal>
+    <div className={styles.statTile} ref={ref} data-reveal="zoom">
       <strong>{value}{suffix}</strong>
       <span>{label}</span>
       <small>{sub}</small>
@@ -522,7 +522,7 @@ export function WelcomeScreen({
         </section>
 
         <section className={styles.section} id="piliers">
-          <div className={styles.sectionTop} data-reveal>
+          <div className={styles.sectionTop} data-reveal="up">
             <div>
               <span className={styles.sectionLabel}>01 / DÉCOUVRIR BTCsanté+</span>
               <h2>
@@ -534,7 +534,7 @@ export function WelcomeScreen({
             <p>Des outils adaptés à chaque acteur, pour retrouver l’essentiel et faciliter le parcours de soins.</p>
           </div>
           <div className={styles.serviceGrid}>
-            <article data-reveal className={`${styles.serviceCard} ${styles.patientCard}`}>
+            <article data-reveal="left" className={`${styles.serviceCard} ${styles.patientCard}`}>
               <div className={styles.cardTop}>
                 <span className={styles.cardIcon}>
                   <UserRound size={23} />
@@ -550,7 +550,7 @@ export function WelcomeScreen({
                 Créer mon compte <ArrowUpRight size={17} />
               </button>
             </article>
-            <article data-reveal className={styles.serviceCard}>
+            <article data-reveal="zoom" className={styles.serviceCard}>
               <div className={styles.cardTop}>
                 <span className={styles.cardIcon}>
                   <Stethoscope size={23} />
@@ -567,7 +567,7 @@ export function WelcomeScreen({
                 Demander un accès <ArrowUpRight size={17} />
               </button>
             </article>
-            <article data-reveal className={styles.serviceCard}>
+            <article data-reveal="right" className={styles.serviceCard}>
               <div className={styles.cardTop}>
                 <span className={styles.cardIcon}>
                   <Hospital size={23} />
@@ -591,7 +591,7 @@ export function WelcomeScreen({
 
         <section className={styles.pathSection} id="fonctionnement">
           <div className={styles.pathInner}>
-            <div className={styles.pathHeading} data-reveal>
+            <div className={styles.pathHeading} data-reveal="left">
               <span className={styles.sectionLabel}>02 / UN PARCOURS INTERACTIF</span>
               <h2>
                 De l’inscription
@@ -646,7 +646,7 @@ export function WelcomeScreen({
 
         <section className={styles.section} id="securite">
           <div className={styles.security}>
-            <div className={styles.securityCopy} data-reveal>
+            <div className={styles.securityCopy} data-reveal="left">
               <span className={styles.lightLabel}>03 / VOS DONNÉES, VOS DROITS</span>
               <h2>La confiance commence par le respect de votre vie privée.</h2>
               <p>
@@ -656,7 +656,7 @@ export function WelcomeScreen({
                 Comprendre vos droits <ArrowUpRight size={17} />
               </Link>
             </div>
-            <div className={styles.securityList} data-reveal>
+            <div className={styles.securityList} data-reveal="right">
               <div>
                 <span>
                   <LockKeyhole size={21} />
@@ -690,7 +690,7 @@ export function WelcomeScreen({
 
         <section className={styles.section} id="faq">
           <div className={styles.faqGrid}>
-            <div className={styles.faqIntro} data-reveal>
+            <div className={styles.faqIntro} data-reveal="left">
               <span className={styles.sectionLabel}>04 / QUESTIONS FRÉQUENTES</span>
               <h2>
                 Des réponses claires,
@@ -702,7 +702,7 @@ export function WelcomeScreen({
                 Poser une autre question <ArrowUpRight size={16} />
               </Link>
             </div>
-            <div className={styles.faqList} data-reveal>
+            <div className={styles.faqList} data-reveal="right">
               {faqItems.map((item, idx) => {
                 const isOpen = openFaq === idx;
                 return (
@@ -729,7 +729,7 @@ export function WelcomeScreen({
         </section>
 
         <section className={styles.directorySection}>
-          <div className={styles.directoryInner} data-reveal>
+          <div className={styles.directoryInner} data-reveal="zoom">
             <div className={styles.directoryIcon}>
               <MapPin size={29} />
             </div>
@@ -747,7 +747,7 @@ export function WelcomeScreen({
         </section>
 
         <section className={styles.section} id="inscription">
-          <div className={styles.finalPanel} data-reveal>
+          <div className={styles.finalPanel} data-reveal="zoom">
             <div>
               <span className={styles.sectionLabel}>PRENDRE SOIN, ENSEMBLE</span>
               <h2>Un premier pas vers une santé mieux connectée.</h2>

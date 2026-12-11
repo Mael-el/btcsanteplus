@@ -489,11 +489,21 @@
 }
 
 @keyframes tickerMove { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-@keyframes riseGentle { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes gentleFloat { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -7px, 0); } }
+@keyframes riseGentle { from { opacity: 0; transform: perspective(900px) translate3d(0, 56px, 0) rotateX(10deg) scale(.91); } to { opacity: 1; transform: perspective(900px) none; } }
+@keyframes kineticLeft { from { opacity: 0; transform: perspective(900px) translate3d(-68px, 22px, 0) rotateY(-10deg) scale(.92); } to { opacity: 1; transform: perspective(900px) none; } }
+@keyframes kineticRight { from { opacity: 0; transform: perspective(900px) translate3d(68px, 22px, 0) rotateY(10deg) scale(.92); } to { opacity: 1; transform: perspective(900px) none; } }
+@keyframes kineticZoom { from { opacity: 0; transform: scale(.78) translate3d(0, 34px, 0); } to { opacity: 1; transform: none; } }
+@keyframes heroZoomBreath { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07) translate3d(-6px, -4px, 0); } }
+@keyframes gentleFloat { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -10px, 0); } }
+@keyframes iconFloat { 0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); } 50% { transform: translate3d(0, -5px, 0) rotate(-4deg); } }
 @keyframes heroAurora {
   0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: .75; }
-  50% { transform: translate3d(-24px, 14px, 0) scale(1.08); opacity: 1; }
+  50% { transform: translate3d(-24px, 14px, 0) scale(1.12); opacity: 1; }
+}
+@keyframes panelSweep {
+  0% { transform: translateX(-140%) skewX(-20deg); opacity: 0; }
+  35% { opacity: .6; }
+  100% { transform: translateX(260%) skewX(-20deg); opacity: 0; }
 }
 @keyframes orbitSpin {
   from { transform: rotate(0deg); }
@@ -504,16 +514,20 @@
   100% { transform: translateX(220%) skewX(-18deg); }
 }
 @keyframes mobileMenuSlide {
-  from { opacity: 0; transform: translateY(-10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(-14px) scale(.98); }
+  to { opacity: 1; transform: none; }
 }
 @keyframes showcasePop {
-  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(.98); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; transform: perspective(900px) translate3d(0, 26px, 0) rotateX(8deg) scale(.94); }
+  to { opacity: 1; transform: perspective(900px) none; }
 }
 @keyframes dockSlideUp {
-  from { opacity: 0; transform: translate3d(0, 24px, 0); }
+  from { opacity: 0; transform: translate3d(0, 32px, 0) scale(.95); }
   to { opacity: 1; transform: none; }
+}
+@keyframes dockPulseGlow {
+  0%, 100% { box-shadow: 0 8px 18px -6px rgba(34, 197, 94, .55), 0 0 0 0 rgba(74, 222, 128, .45); }
+  50% { box-shadow: 0 12px 24px -6px rgba(34, 197, 94, .75), 0 0 0 8px rgba(74, 222, 128, 0); }
 }
 
 .hero::before {
@@ -524,10 +538,10 @@
   width: 520px;
   height: 520px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(74, 222, 128, .22) 0%, rgba(242, 183, 5, .08) 45%, transparent 72%);
+  background: radial-gradient(circle, rgba(74, 222, 128, .26) 0%, rgba(242, 183, 5, .1) 45%, transparent 72%);
   pointer-events: none;
   z-index: 0;
-  animation: heroAurora 9s ease-in-out infinite;
+  animation: heroAurora 7.5s ease-in-out infinite;
 }
 .heroOrbit {
   position: absolute;
@@ -536,19 +550,20 @@
   width: 480px;
   height: 480px;
   border-radius: 50%;
-  border: 1px dashed rgba(74, 222, 128, .2);
+  border: 1px dashed rgba(74, 222, 128, .25);
   pointer-events: none;
   z-index: 0;
-  animation: orbitSpin 38s linear infinite;
+  animation: orbitSpin 28s linear infinite;
 }
 .heroInner, .heroBottom { position: relative; z-index: 1; }
-.heroCopy .eyebrow { animation: riseGentle .55s cubic-bezier(.16,1,.3,1) .04s backwards; }
-.heroCopy h1 { animation: riseGentle .65s cubic-bezier(.16,1,.3,1) .12s backwards; }
-.heroCopy > p { animation: riseGentle .65s cubic-bezier(.16,1,.3,1) .20s backwards; }
-.heroActions { animation: riseGentle .65s cubic-bezier(.16,1,.3,1) .28s backwards; }
-.heroFoot { animation: riseGentle .65s cubic-bezier(.16,1,.3,1) .36s backwards; }
-.heroVisual { animation: riseGentle .75s cubic-bezier(.16,1,.3,1) .18s backwards; }
-.visualNote { animation: gentleFloat 5.5s ease-in-out infinite; }
+.heroCopy .eyebrow { animation: kineticLeft .62s cubic-bezier(.22,1.28,.36,1) .04s backwards; }
+.heroCopy h1 { animation: riseGentle .72s cubic-bezier(.22,1.28,.36,1) .12s backwards; }
+.heroCopy > p { animation: riseGentle .72s cubic-bezier(.22,1.28,.36,1) .22s backwards; }
+.heroActions { animation: kineticZoom .72s cubic-bezier(.22,1.28,.36,1) .32s backwards; }
+.heroFoot { animation: riseGentle .72s cubic-bezier(.22,1.28,.36,1) .42s backwards; }
+.heroVisual { animation: kineticRight .85s cubic-bezier(.22,1.28,.36,1) .16s backwards; }
+.heroImage { animation: heroZoomBreath 14s ease-in-out infinite; }
+.visualNote { animation: gentleFloat 4.6s ease-in-out infinite; }
 .visualBadge {
   position: absolute;
   top: 18px;
@@ -566,9 +581,47 @@
   font-weight: 800;
   letter-spacing: .04em;
   box-shadow: 0 10px 24px rgba(0, 0, 0, .35);
-  animation: gentleFloat 4.6s ease-in-out 1.2s infinite;
+  animation: gentleFloat 4s ease-in-out 1s infinite;
 }
-.inView { animation: riseGentle .55s cubic-bezier(.16,1,.3,1) backwards; }
+.inView { animation: riseGentle .74s cubic-bezier(.22,1.28,.36,1) backwards; }
+.inView[data-reveal="left"] { animation-name: kineticLeft; }
+.inView[data-reveal="right"] { animation-name: kineticRight; }
+.inView[data-reveal="zoom"] { animation-name: kineticZoom; }
+
+.cardIcon, .directoryIcon, .processShowcaseIcon {
+  animation: iconFloat 4.8s ease-in-out infinite;
+}
+
+.patientCard, .processShowcase, .security, .finalPanel {
+  overflow: hidden;
+}
+.patientCard::before, .processShowcase::before, .security::before, .finalPanel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 38%;
+  background: linear-gradient(90deg, transparent, rgba(134, 239, 172, .12), transparent);
+  pointer-events: none;
+  animation: panelSweep 7s ease-in-out infinite;
+}
+.patientCard > *, .processShowcase > *, .security > *, .finalPanel > * {
+  position: relative;
+  z-index: 1;
+}
+
+.processHighlights li {
+  animation: kineticLeft .42s cubic-bezier(.22,1.28,.36,1) backwards;
+}
+.processHighlights li:nth-child(1) { animation-delay: 60ms; }
+.processHighlights li:nth-child(2) { animation-delay: 130ms; }
+.processHighlights li:nth-child(3) { animation-delay: 200ms; }
+
+.securityList > div {
+  transition: transform .22s cubic-bezier(.22,1.28,.36,1), background .2s ease;
+}
+.securityList > div:hover {
+  transform: translateX(6px);
+}
 
 .primaryButton::after, .headerButton::after {
   content: "";
@@ -945,6 +998,7 @@
     border: 0;
     background: linear-gradient(135deg, #18a957, #0d7a4f);
     color: #ffffff;
+    animation: dockPulseGlow 2.4s ease-in-out infinite;
   }
   .mobileDockLogin:active, .mobileDockRegister:active { transform: scale(.96); }
   .footer { padding-bottom: 110px; }

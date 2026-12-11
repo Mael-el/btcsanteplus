@@ -289,38 +289,38 @@ svg {
   border-radius: 50%;
 }
 
-/* Transitions de page / section (fade + légère glissée) */
+/* Transitions de page / section (entrée 3D spring) */
 .page-transition {
-  animation: page-fade var(--s-duration) var(--s-ease-out);
+  animation: page-fade .55s cubic-bezier(.22, 1.28, .36, 1);
 }
 
 @keyframes page-fade {
   from {
     opacity: 0;
-    transform: translateY(8px)
+    transform: perspective(1000px) translate3d(0, 26px, 0) rotateX(4deg) scale(.975);
   }
 
   to {
     opacity: 1;
-    transform: translateY(0)
+    transform: perspective(1000px) none;
   }
 }
 
 /* Apparition progressive des listes (stagger) */
 .reveal-item {
   opacity: 0;
-  animation: reveal-up var(--s-duration) var(--s-ease-out) forwards;
+  animation: reveal-up .58s cubic-bezier(.22, 1.28, .36, 1) forwards;
 }
 
 @keyframes reveal-up {
   from {
     opacity: 0;
-    transform: translateY(12px)
+    transform: perspective(900px) translate3d(0, 34px, 0) rotateX(9deg) scale(.91);
   }
 
   to {
     opacity: 1;
-    transform: translateY(0)
+    transform: perspective(900px) none;
   }
 }
 
@@ -609,7 +609,8 @@ svg {
 .main-area {
   margin-left: 268px;
   min-width: 0;
-  flex: 1
+  flex: 1;
+  overflow-x: clip
 }
 
 .topbar {
@@ -940,7 +941,8 @@ svg {
 .content-area {
   max-width: 1550px;
   margin: 0 auto;
-  padding: 33px 37px 36px
+  padding: 33px 37px 36px;
+  overflow-x: clip
 }
 
 .app-footer {
@@ -12806,8 +12808,8 @@ textarea:focus-visible {
 
 :root {
   --edge-gold: #f2b705;
-  --reveal-duration: 740ms;
-  --reveal-ease: cubic-bezier(.16, 1, .3, 1);
+  --reveal-duration: 780ms;
+  --reveal-ease: cubic-bezier(.22, 1.28, .36, 1);
 }
 
 html {
@@ -12843,21 +12845,21 @@ body {
   .scroll-progress { display: none; }
 }
 
-/* Révélations au défilement : le contenu reste visible si JavaScript est absent. */
+/* Révélations 3D intenses au défilement : le contenu reste visible si JavaScript est absent. */
 .js-motion [data-rise] {
   opacity: 0;
-  transform: translate3d(0, 38px, 0) scale(.965);
-  transition: opacity var(--reveal-duration) var(--reveal-ease), transform var(--reveal-duration) var(--reveal-ease);
+  transform: perspective(1000px) translate3d(0, 52px, 0) rotateX(9deg) scale(.9);
+  transition: opacity .56s cubic-bezier(.16, 1, .3, 1), transform var(--reveal-duration) var(--reveal-ease);
   transition-delay: var(--reveal-delay, 0ms);
 }
 
-.js-motion [data-rise="left"] { transform: translate3d(-38px, 16px, 0); }
-.js-motion [data-rise="right"] { transform: translate3d(38px, 16px, 0); }
-.js-motion [data-rise="zoom"] { transform: scale(.92); }
+.js-motion [data-rise="left"] { transform: perspective(1000px) translate3d(-62px, 18px, 0) rotateY(8deg) scale(.92); }
+.js-motion [data-rise="right"] { transform: perspective(1000px) translate3d(62px, 18px, 0) rotateY(-8deg) scale(.92); }
+.js-motion [data-rise="zoom"] { transform: perspective(1000px) translate3d(0, 22px, 0) scale(.84); }
 
 .js-motion [data-rise].is-revealed {
   opacity: 1;
-  transform: none;
+  transform: perspective(1000px) none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -12871,12 +12873,12 @@ body {
 /* Entrée forte et vivante des pages secondaires. */
 .contact-container,
 .legal-container {
-  animation: page-enter .7s var(--reveal-ease) both;
+  animation: page-enter .72s cubic-bezier(.22, 1.28, .36, 1) both;
 }
 
 @keyframes page-enter {
-  from { opacity: .2; transform: translate3d(0, 26px, 0); }
-  to { opacity: 1; transform: none; }
+  from { opacity: .1; transform: perspective(1000px) translate3d(0, 42px, 0) rotateX(7deg) scale(.94); }
+  to { opacity: 1; transform: perspective(1000px) none; }
 }
 
 @keyframes gentle-float {
@@ -13742,6 +13744,51 @@ html[data-theme="dark"] .topbar {
   }
 }
 
+@keyframes block-rise-3d {
+  from { opacity: 0; transform: perspective(900px) translate3d(0, 42px, 0) rotateX(8deg) scale(.93); }
+  to { opacity: 1; transform: perspective(900px) none; }
+}
+
+@keyframes row-slide-in {
+  from { opacity: 0; transform: translate3d(-24px, 10px, 0) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes banner-sweep {
+  0% { transform: translateX(-140%) skewX(-20deg); opacity: 0; }
+  35% { opacity: .55; }
+  100% { transform: translateX(260%) skewX(-20deg); opacity: 0; }
+}
+
+@keyframes progress-shimmer {
+  0% { filter: brightness(1); }
+  50% { filter: brightness(1.22); }
+  100% { filter: brightness(1); }
+}
+
+/* Entrée intense sur chaque bloc des espaces connectés */
+.content-area .page-heading,
+.content-area .patient-search-banner,
+.content-area .audit-intro,
+.content-area .profile-overview-card,
+.content-area .record-summary,
+.content-area .report-header,
+.content-area .assistant-welcome,
+.content-area .assistant-clinical-card,
+.content-area .hero-visual,
+.content-area .professional-hero,
+.content-area .admin-hero {
+  animation: block-rise-3d .6s cubic-bezier(.22, 1.28, .36, 1) backwards;
+}
+
+.content-area .card {
+  animation: block-rise-3d .62s cubic-bezier(.22, 1.28, .36, 1) .08s backwards;
+}
+
+.content-area .card:nth-of-type(2) { animation-delay: 140ms; }
+.content-area .card:nth-of-type(3) { animation-delay: 200ms; }
+.content-area .card:nth-of-type(4) { animation-delay: 260ms; }
+
 /* Révélation en cascade des grilles et listes dans les pages connectées */
 .metrics-grid > *,
 .service-grid > *,
@@ -13749,8 +13796,14 @@ html[data-theme="dark"] .topbar {
 .doctor-grid > *,
 .location-grid > *,
 .hospital-cards > *,
-.quick-actions > * {
-  animation: reveal-up .46s cubic-bezier(.16, 1, .3, 1) backwards;
+.quick-actions > *,
+.news-grid > *,
+.export-grid > *,
+.prescription-grid > *,
+.results-grid > *,
+.timeline-list > *,
+.legal-grid > * {
+  animation: reveal-up .58s cubic-bezier(.22, 1.28, .36, 1) backwards;
 }
 
 .metrics-grid > *:nth-child(1),
@@ -13759,7 +13812,13 @@ html[data-theme="dark"] .topbar {
 .doctor-grid > *:nth-child(1),
 .location-grid > *:nth-child(1),
 .hospital-cards > *:nth-child(1),
-.quick-actions > *:nth-child(1) { animation-delay: 30ms; }
+.quick-actions > *:nth-child(1),
+.news-grid > *:nth-child(1),
+.export-grid > *:nth-child(1),
+.prescription-grid > *:nth-child(1),
+.results-grid > *:nth-child(1),
+.timeline-list > *:nth-child(1),
+.legal-grid > *:nth-child(1) { animation-delay: 40ms; }
 
 .metrics-grid > *:nth-child(2),
 .service-grid > *:nth-child(2),
@@ -13767,7 +13826,13 @@ html[data-theme="dark"] .topbar {
 .doctor-grid > *:nth-child(2),
 .location-grid > *:nth-child(2),
 .hospital-cards > *:nth-child(2),
-.quick-actions > *:nth-child(2) { animation-delay: 80ms; }
+.quick-actions > *:nth-child(2),
+.news-grid > *:nth-child(2),
+.export-grid > *:nth-child(2),
+.prescription-grid > *:nth-child(2),
+.results-grid > *:nth-child(2),
+.timeline-list > *:nth-child(2),
+.legal-grid > *:nth-child(2) { animation-delay: 110ms; }
 
 .metrics-grid > *:nth-child(3),
 .service-grid > *:nth-child(3),
@@ -13775,7 +13840,13 @@ html[data-theme="dark"] .topbar {
 .doctor-grid > *:nth-child(3),
 .location-grid > *:nth-child(3),
 .hospital-cards > *:nth-child(3),
-.quick-actions > *:nth-child(3) { animation-delay: 130ms; }
+.quick-actions > *:nth-child(3),
+.news-grid > *:nth-child(3),
+.export-grid > *:nth-child(3),
+.prescription-grid > *:nth-child(3),
+.results-grid > *:nth-child(3),
+.timeline-list > *:nth-child(3),
+.legal-grid > *:nth-child(3) { animation-delay: 180ms; }
 
 .metrics-grid > *:nth-child(4),
 .service-grid > *:nth-child(4),
@@ -13783,21 +13854,99 @@ html[data-theme="dark"] .topbar {
 .doctor-grid > *:nth-child(4),
 .location-grid > *:nth-child(4),
 .hospital-cards > *:nth-child(4),
-.quick-actions > *:nth-child(4) { animation-delay: 180ms; }
+.quick-actions > *:nth-child(4),
+.news-grid > *:nth-child(4),
+.export-grid > *:nth-child(4),
+.prescription-grid > *:nth-child(4),
+.results-grid > *:nth-child(4),
+.timeline-list > *:nth-child(4),
+.legal-grid > *:nth-child(4) { animation-delay: 250ms; }
 
 .service-grid > *:nth-child(n+5),
 .blood-grid > *:nth-child(n+5),
 .doctor-grid > *:nth-child(n+5),
 .location-grid > *:nth-child(n+5),
-.hospital-cards > *:nth-child(n+5) { animation-delay: 220ms; }
+.hospital-cards > *:nth-child(n+5),
+.news-grid > *:nth-child(n+5),
+.export-grid > *:nth-child(n+5),
+.prescription-grid > *:nth-child(n+5),
+.results-grid > *:nth-child(n+5),
+.timeline-list > *:nth-child(n+5),
+.legal-grid > *:nth-child(n+5) { animation-delay: 320ms; }
 
-/* Halo ambiant sur les bannières sombres */
+/* Cascade dynamique des lignes d'agenda, ordonnances, activités et tableaux */
+.agenda-list > *,
+.prescription-list > *,
+.recent-list > *,
+.activity-list > *,
+.donation-list > *,
+.access-requests > *,
+.data-table tbody tr {
+  animation: row-slide-in .48s cubic-bezier(.22, 1.28, .36, 1) backwards;
+}
+
+.agenda-list > *:nth-child(1),
+.prescription-list > *:nth-child(1),
+.recent-list > *:nth-child(1),
+.activity-list > *:nth-child(1),
+.donation-list > *:nth-child(1),
+.access-requests > *:nth-child(1),
+.data-table tbody tr:nth-child(1) { animation-delay: 60ms; }
+
+.agenda-list > *:nth-child(2),
+.prescription-list > *:nth-child(2),
+.recent-list > *:nth-child(2),
+.activity-list > *:nth-child(2),
+.donation-list > *:nth-child(2),
+.access-requests > *:nth-child(2),
+.data-table tbody tr:nth-child(2) { animation-delay: 120ms; }
+
+.agenda-list > *:nth-child(3),
+.prescription-list > *:nth-child(3),
+.recent-list > *:nth-child(3),
+.activity-list > *:nth-child(3),
+.donation-list > *:nth-child(3),
+.access-requests > *:nth-child(3),
+.data-table tbody tr:nth-child(3) { animation-delay: 180ms; }
+
+.agenda-list > *:nth-child(4),
+.prescription-list > *:nth-child(4),
+.recent-list > *:nth-child(4),
+.activity-list > *:nth-child(4),
+.donation-list > *:nth-child(4),
+.access-requests > *:nth-child(4),
+.data-table tbody tr:nth-child(4) { animation-delay: 240ms; }
+
+.agenda-list > *:nth-child(n+5),
+.prescription-list > *:nth-child(n+5),
+.recent-list > *:nth-child(n+5),
+.activity-list > *:nth-child(n+5),
+.donation-list > *:nth-child(n+5),
+.access-requests > *:nth-child(n+5),
+.data-table tbody tr:nth-child(n+5) { animation-delay: 300ms; }
+
+/* Halo ambiant et balayage lumineux sur les bannières sombres */
 .profile-overview-card,
 .record-summary,
 .report-header,
 .assistant-welcome,
 .assistant-clinical-card {
   overflow: hidden;
+}
+
+.profile-overview-card::before,
+.record-summary::before,
+.report-header::before,
+.assistant-welcome::before,
+.assistant-clinical-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 36%;
+  background: linear-gradient(90deg, transparent, rgba(134, 239, 172, .12), transparent);
+  pointer-events: none;
+  z-index: 0;
+  animation: banner-sweep 6.5s ease-in-out infinite;
 }
 
 .profile-overview-card::after,
@@ -13815,18 +13964,18 @@ html[data-theme="dark"] .topbar {
   background: radial-gradient(circle, rgba(74, 222, 128, .22) 0%, rgba(242, 183, 5, .1) 48%, transparent 72%);
   pointer-events: none;
   z-index: 0;
-  animation: hero-halo 8.5s ease-in-out infinite;
+  animation: hero-halo 7.5s ease-in-out infinite;
 }
 
 /* Graphiques, jauges, bulles de chat & alertes */
 .progress-track > i {
   transform-origin: left center;
-  animation: progress-grow .65s cubic-bezier(.16, 1, .3, 1);
+  animation: progress-grow .72s cubic-bezier(.22, 1.28, .36, 1), progress-shimmer 3s ease-in-out infinite;
 }
 
 .mini-bars > div > i {
   transform-origin: bottom center;
-  animation: bar-grow .65s cubic-bezier(.16, 1, .3, 1);
+  animation: bar-grow .72s cubic-bezier(.22, 1.28, .36, 1);
 }
 
 .chat-bubble {
@@ -13988,11 +14137,23 @@ html[data-theme="dark"] .topbar {
   .report-header,
   .assistant-welcome,
   .assistant-clinical-card,
+  .profile-overview-card::before,
+  .record-summary::before,
+  .report-header::before,
+  .assistant-welcome::before,
+  .assistant-clinical-card::before,
   .profile-overview-card::after,
   .record-summary::after,
   .report-header::after,
   .assistant-welcome::after,
   .assistant-clinical-card::after,
+  .content-area .page-heading,
+  .content-area .patient-search-banner,
+  .content-area .audit-intro,
+  .content-area .hero-visual,
+  .content-area .professional-hero,
+  .content-area .admin-hero,
+  .content-area .card,
   .metric-card,
   .news-full-card,
   .classic-feature-card,
@@ -14022,7 +14183,20 @@ html[data-theme="dark"] .topbar {
   .doctor-grid > *,
   .location-grid > *,
   .hospital-cards > *,
-  .quick-actions > * {
+  .quick-actions > *,
+  .news-grid > *,
+  .export-grid > *,
+  .prescription-grid > *,
+  .results-grid > *,
+  .timeline-list > *,
+  .legal-grid > *,
+  .agenda-list > *,
+  .prescription-list > *,
+  .recent-list > *,
+  .activity-list > *,
+  .donation-list > *,
+  .access-requests > *,
+  .data-table tbody tr {
     animation: none !important;
   }
 
