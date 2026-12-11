@@ -41,15 +41,6 @@ const navigation: Record<Role, NavGroup[]> = {
       { id: "privacy", label: "Confidentialité & droits", icon: ShieldCheck },
       { id: "settings", label: "Paramètres & sécurité", icon: Settings2 },
     ] },
-    { title: "Autres services", collapsible: true, icon: Plus, items: [
-      { id: "notifications", label: "Notifications", icon: Bell },
-      { id: "locations", label: "Trouver un centre", icon: MapPin },
-      { id: "payments", label: "Paiements", icon: Wallet },
-      { id: "donations", label: "Don de sang", icon: Droplets },
-      { id: "identity", label: "Rechercher un NPI", icon: ScanLine },
-      { id: "assistant", label: "Assistant santé", icon: Sparkles },
-      { id: "ayaba", label: "AYABA · Aide", icon: HelpCircle },
-    ] },
   ],
   doctor: [
     { title: "MON ACTIVITÉ", items: [{ id: "overview", label: "Accueil", icon: LayoutDashboard }, { id: "agenda", label: "Mon agenda", icon: CalendarDays }, { id: "patients", label: "Mes patients", icon: Users }, { id: "consultations", label: "Consultations", icon: Stethoscope }, { id: "prescriptions", label: "Ordonnances", icon: Pill }] },
@@ -230,7 +221,7 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
       { id: "overview", label: "Accueil", icon: LayoutDashboard },
       { id: "appointments", label: "RDV", icon: CalendarDays },
       { id: "records", label: "Dossier", icon: FileHeart },
-      { id: "locations", label: "Centres", icon: MapPin },
+      { id: "profile", label: "Profil", icon: UserRound },
     ],
     doctor: [
       { id: "overview", label: "Accueil", icon: LayoutDashboard },
@@ -359,7 +350,6 @@ export function DashboardApp({ initialAuthenticated = false }: { initialAuthenti
                     <div className="popover-empty">Vous n’avez aucune notification.</div>
                   )}
                   <PushNotificationControls />
-                  {role === "patient" && <button className="popover-link" onClick={() => go("notifications")}>Voir toutes les notifications <ArrowRight size={15} /></button>}
                 </div>
               )}
             </div>
